@@ -1,7 +1,6 @@
 {
   "name": "Созвездие",
   "short_name": "Созвездие",
-  "start_url": "./",
   "display": "standalone",
   "background_color": "#EEF2F8",
   "theme_color": "#EEF2F8",

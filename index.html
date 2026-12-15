@@ -431,6 +431,7 @@ function renderNav() {
 }
 function render() {
   renderNav();
+  if (!CFG) { $('#app').innerHTML = vConnect(); const f0 = $('.fab'); if (f0) f0.remove(); return; }
   const v = ui.sub || ui.tab;
   const R = { today: vToday, spheres: vSpheres, projects: vProjects, money: vMoney, growth: vGrowth, astro: vAstro, shop: vShop, points: vPoints, team: vTeam, settings: vSettings, project: vProject };
   $('#app').innerHTML = (R[v.split(':')[0]] || vToday)(v.split(':')[1]);
@@ -775,6 +776,10 @@ function vSettings() {
   return html;
 }
 
+function vConnect() {
+  return `<div class="col" style="align-items:center;text-align:center;gap:10px;padding:30px 0 10px"><img src="icon-192.png" alt="" width="84" height="84" style="border-radius:22px"><h1>Созвездие</h1><span class="small" style="color:var(--ink2);line-height:1.5;max-width:320px">Подключи приложение к своей Google-таблице — тогда всё, что ты вносишь, хранится там и не пропадёт, даже если удалить иконку или сменить телефон.</span></div>
+  <div class="card"><span class="b">Как подключить</span><span class="small" style="color:var(--ink2);line-height:1.5">1. Отправь боту <b>/link</b> — он пришлёт личную ссылку.<br>2. Нажми её — откроется уже подключённое приложение. Его и добавляй на экран «Домой».<br>Или: удерживай кнопку со ссылкой → «Скопировать» и вставь сюда:</span><input type="text" id="s_link" placeholder="https://liliyaeva5259.github.io/sozvezdie/#api=…"><button class="btn" data-a="connect">Подключить</button></div>`;
+}
 function connectBox() {
   return `<span>Открой приложение кнопкой «Открыть в браузере» в боте — или нажми там /today, скопируй ссылку «Открыть в браузере» и вставь сюда:</span><input type="text" id="s_link" placeholder="https://liliyaeva5259.github.io/sozvezdie/#api=…"><button class="btn" data-a="connect">Подключить</button>`;
 }

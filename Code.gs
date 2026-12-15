@@ -73,6 +73,7 @@ function connectTelegram() {
   tg_('setMyCommands', { commands: [
     { command: 'today', description: 'Сводка дня' },
     { command: 'close', description: 'Закрыть день' },
+    { command: 'link', description: 'Ссылка, чтобы поставить приложение на экран «Домой»' },
     { command: 'stop', description: 'Не присылать сводки' },
   ] });
   chats_().forEach(function (id) { menu_(id); });
@@ -360,6 +361,8 @@ function pollBot() {
       send_(id, 'Это личный бот. Чтобы подключиться, откройте личную ссылку.');
     } else if (text === '/today') {
       send_(id, morningText_(), [btn_('Открыть Созвездие')]);
+    } else if (text === '/link') {
+      send_(id, '<b>Твоя личная ссылка на Созвездие</b>\n\nНажми «Открыть в браузере» → в Safari «Поделиться» → «На экран „Домой“». Иконка будет сразу подключена к твоей таблице — ничего не потеряется, даже если её удалить и поставить заново.\n\nСсылку никому не пересылай.', [[{ text: 'Открыть в браузере', url: appUrl_() }], btn_('Открыть в Telegram')]);
     } else if (text === '/close') {
       send_(id, eveningText_(), [btn_('Закрыть день', 'close')]);
     } else if (text === '/stop') {

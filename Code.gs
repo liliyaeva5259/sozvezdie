@@ -45,7 +45,7 @@ const SHEETS = {
   settings: { name: 'Настройки', cols: ['key', 'value'], titles: ['Ключ', 'Значение'] },
 };
 const NUM = ['minutes', 'xpGot', 'moves', 'remind', 'xp', 'amount', 'energy', 'mood', 'sleep', 'social', 'cost', 'order', 'sign'];
-const SPH_RU = { body: 'Тело', finance: 'Финансы', work: 'Дело', love: 'Любовь', family: 'Близкие', growth: 'Рост', rest: 'Отдых', soul: 'Душа' };
+const SPH_RU = { body: 'Тело', beauty: 'Красота', finance: 'Финансы', work: 'Дело', love: 'Любовь', family: 'Близкие', growth: 'Рост', rest: 'Отдых', soul: 'Душа' };
 
 /* ================= настройка ================= */
 

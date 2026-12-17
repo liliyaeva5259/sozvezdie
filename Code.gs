@@ -16,8 +16,8 @@ const EVENING_HOUR = 21;    // «закрой день»
 const P = PropertiesService.getScriptProperties();
 
 const SHEETS = {
-  tasks:    { name: 'Задачи', cols: ['id', 'title', 'project', 'sphere', 'date', 'minutes', 'money', 'focus', 'to', 'done', 'doneAt', 'xpGot', 'moves', 'created'],
-              titles: ['id', 'Задача', 'Проект', 'Сфера', 'Дата', 'Минут', 'Денежная', 'Фокус', 'Обещала кому', 'Сделано', 'Когда сделано', '✦', 'Переносов', 'Создано'] },
+  tasks:    { name: 'Задачи', cols: ['id', 'title', 'project', 'sphere', 'date', 'minutes', 'money', 'focus', 'to', 'done', 'doneAt', 'xpGot', 'moves', 'created', 'goal'],
+              titles: ['id', 'Задача', 'Проект', 'Сфера', 'Дата', 'Минут', 'Денежная', 'Фокус', 'Обещала кому', 'Сделано', 'Когда сделано', '✦', 'Переносов', 'Создано', 'Мечта'] },
   projects: { name: 'Проекты', cols: ['id', 'name', 'about', 'goal', 'sphere', 'color', 'active', 'order'],
               titles: ['id', 'Проект', 'Описание', 'Цель', 'Сфера', 'Цвет', 'Активный', 'Порядок'] },
   cps:      { name: 'Контрольные точки', cols: ['id', 'title', 'project', 'sphere', 'rule', 'remind', 'minutes', 'person', 'checklist', 'active', 'created'],
@@ -26,8 +26,8 @@ const SHEETS = {
               titles: ['id', 'Точка', 'Дата точки', 'Чек-лист', 'Сделано', 'Когда сделано', '✦'] },
   team:     { name: 'Команда', cols: ['id', 'person', 'title', 'project', 'due', 'status', 'doneAt', 'note', 'created'],
               titles: ['id', 'Кто', 'Поручение', 'Проект', 'Срок', 'Статус', 'Когда сделано', 'Заметка', 'Создано'] },
-  money:    { name: 'Деньги', cols: ['id', 'date', 'kind', 'amount', 'project', 'note'],
-              titles: ['id', 'Дата', 'Доход/расход', 'Сумма', 'Проект', 'Заметка'] },
+  money:    { name: 'Деньги', cols: ['id', 'date', 'kind', 'amount', 'project', 'note', 'goal'],
+              titles: ['id', 'Дата', 'in доход / out расход / save отложила / take взяла', 'Сумма', 'Проект', 'Заметка', 'Мечта'] },
   checkins: { name: 'Самочувствие', cols: ['id', 'date', 'energy', 'mood', 'sleep', 'social', 'note'],
               titles: ['id', 'Дата', 'Энергия', 'Настроение', 'Сон', 'Общение', 'Заметка'] },
   closes:   { name: 'Закрытие дня', cols: ['id', 'date', 'did', 'learned', 'next'],
@@ -42,9 +42,11 @@ const SHEETS = {
   rewards:  { name: 'Награды', cols: ['id', 'title', 'cost', 'big', 'shield'], titles: ['id', 'Награда', 'Цена ✦', 'Копилка', 'Щит'] },
   redeems:  { name: 'Потрачено', cols: ['id', 'date', 'reward', 'title', 'cost'], titles: ['id', 'Дата', 'Награда id', 'Награда', '✦'] },
   wheel:    { name: 'Колесо баланса', cols: ['id', 'month', 'date', 'scores'], titles: ['id', 'Месяц', 'Дата', 'Оценки'] },
+  goals:    { name: 'Мечты и цели', cols: ['id', 'title', 'why', 'sphere', 'horizon', 'kind', 'target', 'steps', 'status', 'created', 'doneAt'],
+              titles: ['id', 'Мечта', 'Зачем', 'Сфера', 'Срок', 'Мечта/цель', 'Нужна сумма', 'Шаги', 'Статус', 'Создано', 'Сбылось'] },
   settings: { name: 'Настройки', cols: ['key', 'value'], titles: ['Ключ', 'Значение'] },
 };
-const NUM = ['minutes', 'xpGot', 'moves', 'remind', 'xp', 'amount', 'energy', 'mood', 'sleep', 'social', 'cost', 'order', 'sign'];
+const NUM = ['minutes', 'xpGot', 'moves', 'remind', 'xp', 'amount', 'energy', 'mood', 'sleep', 'social', 'cost', 'order', 'sign', 'target'];
 const SPH_RU = { body: 'Тело', beauty: 'Красота', finance: 'Финансы', work: 'Дело', love: 'Любовь', family: 'Близкие', growth: 'Рост', rest: 'Отдых', soul: 'Душа' };
 
 /* ================= настройка ================= */
@@ -157,7 +159,7 @@ function sheet_(key) {
 }
 
 function cell_(v, col) {
-  if (v instanceof Date) return Utilities.formatDate(v, TZ, col === 'date' || col === 'due' ? 'yyyy-MM-dd' : "yyyy-MM-dd'T'HH:mm:ss");
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, col === 'date' || col === 'due' || col === 'horizon' ? 'yyyy-MM-dd' : "yyyy-MM-dd'T'HH:mm:ss");
   if (NUM.indexOf(col) >= 0) return v === '' ? '' : Number(v) || 0;
   if (v === true || v === false) return v;
   if (v === 'TRUE' || v === 'true') return true;

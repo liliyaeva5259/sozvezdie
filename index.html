@@ -122,7 +122,7 @@ const DEF = {
   ],
   settings: { name: 'Лилия', birth_date: '1991-01-14', birth_time: '18:45', birth_place: 'Нефтекамск', birth_lat: '56.09', birth_lon: '54.25', birth_tz: '5', money_goal: '', savings: '', letter: '', letter_date: '', cycle_start: '' },
 };
-const COLS = ['tasks', 'projects', 'cps', 'cpdone', 'team', 'money', 'checkins', 'closes', 'fears', 'thoughts', 'wins', 'blocks', 'people', 'rewards', 'redeems', 'wheel'];
+const COLS = ['tasks', 'projects', 'cps', 'cpdone', 'team', 'money', 'checkins', 'closes', 'fears', 'thoughts', 'wins', 'blocks', 'people', 'rewards', 'redeems', 'wheel', 'goals'];
 const BLOCK_TAGS = ['Перфекционизм', 'Беру всё на себя', 'Откладываю отдых', 'Страх отказа', 'Не прошу помощи', 'Распыляюсь'];
 
 /* ================= утилиты ================= */
@@ -322,6 +322,8 @@ function earnLog() {
   S.thoughts.forEach(c => L.push({ d: c.date, v: 10 }));
   S.wheel.forEach(c => L.push({ d: c.date || '', v: 20 }));
   S.team.forEach(x => { if (x.status === 'done') L.push({ d: (x.doneAt || '').slice(0, 10), v: 5 }); });
+  S.goals.forEach(g => { steps(g).forEach(s => { if (s.done) L.push({ d: s.at || '', v: 40 }); }); if (g.status === 'done') L.push({ d: (g.doneAt || '').slice(0, 10), v: 300 }); });
+  S.money.forEach(m => { if (m.kind === 'save') L.push({ d: m.date, v: 15 }); });
   return L;
 }
 function points() {
@@ -434,9 +436,9 @@ function render() {
   renderNav();
   if (!CFG) { $('#app').innerHTML = vConnect(); const f0 = $('.fab'); if (f0) f0.remove(); return; }
   const v = ui.sub || ui.tab;
-  const R = { today: vToday, spheres: vSpheres, projects: vProjects, money: vMoney, growth: vGrowth, astro: vAstro, shop: vShop, points: vPoints, team: vTeam, settings: vSettings, project: vProject };
+  const R = { today: vToday, spheres: vSpheres, projects: vProjects, money: vMoney, growth: vGrowth, astro: vAstro, shop: vShop, points: vPoints, team: vTeam, settings: vSettings, project: vProject, goals: vGoals };
   $('#app').innerHTML = (R[v.split(':')[0]] || vToday)(v.split(':')[1]);
-  const fab = { today: 'task', projects: 'task', project: 'task', points: 'cp', team: 'team', money: 'money', shop: 'reward' }[v.split(':')[0]];
+  const fab = { today: 'task', projects: 'task', project: 'task', points: 'cp', team: 'team', money: 'money', shop: 'reward', goals: 'goal' }[v.split(':')[0]];
   let f = $('.fab'); if (f) f.remove();
   if (fab) { f = document.createElement('button'); f.className = 'fab'; f.textContent = '+'; f.setAttribute('aria-label', 'Добавить'); f.dataset.a = 'new'; f.dataset.v = fab; document.body.appendChild(f); }
 }
@@ -445,7 +447,7 @@ function render() {
 function taskRow(t, opt) {
   const p = projOf(t.project), sp = SPHM[t.sphere], d = truthy(t.done), t0 = today();
   const late = !d && t.date && t.date < t0;
-  const meta = [opt && opt.noProj ? '' : (p ? esc(p.name) : ''), sp ? sp.name : '', t.minutes ? t.minutes + ' мин' : '', truthy(t.money) ? '₽' : '', t.to ? 'обещала: ' + esc(t.to) : '', late ? '<span style="color:var(--rose)">' + inDays(diffD(t0, t.date)) + '</span>' : (opt && opt.showDate && t.date ? dShort(t.date) : '')].filter(Boolean).join(' · ');
+  const meta = [opt && opt.noProj ? '' : (p ? esc(p.name) : ''), sp ? sp.name : '', t.minutes ? t.minutes + ' мин' : '', truthy(t.money) ? '₽' : '', t.to ? 'обещала: ' + esc(t.to) : '', late ? '<span style="color:var(--rose)">' + inDays(diffD(t0, t.date)) + '</span>' : (opt && opt.showDate && t.date ? dShort(t.date) : ''), t.goal && S.goals.find(g => g.id === t.goal) ? '→ мечта' : '', d ? '' : astroBadge(t)].filter(Boolean).join(' · ');
   return `<div class="task ${d ? 'done' : ''}"><button class="chk ${d ? 'on' : ''}" data-a="toggle" data-v="${t.id}" aria-label="${d ? 'Вернуть' : 'Выполнено'}">${d ? '✓' : ''}</button><button class="t" data-a="edit-task" data-v="${t.id}" style="background:none;border:none;text-align:left;padding:0"><span class="tt" style="font-size:15px">${esc(t.title)}</span><span class="tiny mute">${meta}</span></button><span class="xp">+${d ? (t.xpGot || taskXp(t)) : taskXp(t)} ✦</span></div>`;
 }
 function vToday() {
@@ -468,6 +470,8 @@ function vToday() {
   } else html += `<button class="btn soft" data-a="checkin">Как ты сегодня? · +5 ✦</button>`;
   html += `</div>`;
   if (hg) html += `<div class="card" style="background:var(--lavbg);border-color:#DCD2F5;gap:6px"><span class="label" style="color:var(--lav2)">Голодная сфера</span><span class="small">«${SPHM[hg].full}» почти без внимания 7 дней. Любая задача в ней сейчас — <b>✦ ×2</b>.</span><button class="btn sm lav" style="align-self:flex-start" data-a="new" data-v="task" data-sphere="${hg}">Добавить шаг</button></div>`;
+  const tg = activeGoals()[0];
+  html += tg ? goalCard(tg, true) : `<button class="card" data-a="goals" style="text-align:left;gap:4px;background:linear-gradient(150deg,#ECE6FB,#fff 70%);border-color:#DCD2F5"><span class="label" style="color:var(--lav2)">Мечты и цели</span><span class="small">Запиши, о чём мечтаешь, — разобьём на шаги и будем идти. →</span></button>`;
   // астро
   html += `<button class="card" data-a="astro" style="flex-direction:row;align-items:center;gap:14px;text-align:left;background:linear-gradient(120deg,#E8EEFB,#fff)">${ico('moon', 34, '#7262C9')}<span class="col" style="gap:3px"><span class="label" style="color:var(--lav)">Астро-день · ${sk.phase}</span><span style="font-size:15px;line-height:1.35">${adv.title.split(':')[1] ? adv.title.split(':')[1].trim().replace(/^./, c => c.toUpperCase()) : adv.title}</span></span></button>`;
   // фокус
@@ -638,9 +642,13 @@ function vMoney() {
   if (goal) html += `<div class="row sb small" style="color:var(--ink2)"><span>Цель ${money(goal)} ₽</span><span>${Math.round(inc / goal * 100)}%</span></div><div class="bar" style="background:#D3E7E2"><i style="width:${Math.min(100, inc / goal * 100)}%;background:var(--jade)"></i></div>`;
   else html += `<button class="link" data-a="settings" style="align-self:flex-start">Поставить цель на месяц</button>`;
   html += `<svg width="100%" height="110" viewBox="0 0 314 110" role="img" aria-label="Доход за полгода">${mv.map((v, i) => { const h = Math.max(4, v / mx * 76); return `<rect x="${4 + i * 54}" y="${90 - h}" width="34" height="${h}" rx="6" fill="${i === 5 ? '#3E8A7D' : '#BFDCD5'}"/>`; }).join('')}<g font-family="Manrope" font-size="11" fill="#5F6A88" text-anchor="middle">${months.map((m, i) => `<text x="${21 + i * 54}" y="106">${MS[Number(m.slice(5)) - 1]}</text>`).join('')}</g></svg></div>`;
+  // отложено
+  const svb = savingsBalance(), svm = monthSum(mk, 'save') - monthSum(mk, 'take'), sgl = Number(S.settings.savings_goal) || 0;
+  const gs = S.goals.map(g => [g, goalSaved(g.id)]).filter(x => x[1]);
+  html += `<div class="card" style="background:linear-gradient(160deg,#ECE6FB,#F8F6FE);border-color:#CFC3F2"><div class="row sb"><span class="small b" style="color:var(--lav2)">Отложено</span><button class="btn sm lav" data-a="new-save">+ Отложить</button></div><div class="row" style="align-items:baseline;gap:10px"><span style="font-family:var(--serif);font-size:30px;font-weight:600">${money(svb)} ₽</span>${svm ? `<span class="small b" style="color:${svm > 0 ? '#4E8558' : 'var(--rose)'}">${svm > 0 ? '+' : '−'}${money(Math.abs(svm))} в этом месяце</span>` : ''}</div>${sgl ? `<div class="row sb small" style="color:var(--ink2)"><span>Цель накоплений ${money(sgl)} ₽</span><span>${Math.round(svb / sgl * 100)}%</span></div><div class="bar" style="background:#DCD2F5"><i style="width:${Math.min(100, svb / sgl * 100)}%;background:var(--lav)"></i></div>` : '<button class="link" data-a="settings" style="align-self:flex-start">Поставить цель накоплений</button>'}${gs.map(([g, v]) => `<div class="row sb small"><span>✦ ${esc(g.title)}</span><span class="b">${money(v)}${Number(g.target) ? ' из ' + money(g.target) : ''} ₽</span></div>`).join('')}<span class="tiny mute">${cushion() || 'Подушка безопасности посчитается, когда появятся расходы.'}</span></div>`;
   // по проектам
   const projs = S.projects.slice().sort((a, b) => (a.order || 99) - (b.order || 99)), pv = projs.map(p => monthSum(mk, 'in', p.id)), pmx = Math.max(1, ...pv);
-  html += `<div class="card"><span class="b">Доход по проектам</span>${projs.map((p, i) => pv[i] ? `<div class="row small"><span style="width:118px">${esc(p.name)}</span><div class="bar" style="flex:1;height:8px"><i style="width:${pv[i] / pmx * 100}%;background:${p.color}"></i></div><span style="width:74px;text-align:right">${money(pv[i])}</span></div>` : '').join('') || '<span class="small mute">Добавь первый доход кнопкой «+»</span>'}<div class="row sb small mute" style="padding-top:6px;border-top:1px solid var(--line)"><span>Расходы ${money(exp)} ₽</span><span>${cushion()}</span></div></div>`;
+  html += `<div class="card"><span class="b">Доход по проектам</span>${projs.map((p, i) => pv[i] ? `<div class="row small"><span style="width:118px">${esc(p.name)}</span><div class="bar" style="flex:1;height:8px"><i style="width:${pv[i] / pmx * 100}%;background:${p.color}"></i></div><span style="width:74px;text-align:right">${money(pv[i])}</span></div>` : '').join('') || '<span class="small mute">Добавь первый доход кнопкой «+»</span>'}<div class="row sb small mute" style="padding-top:6px;border-top:1px solid var(--line)"><span>Расходы ${money(exp)} ₽</span></div></div>`;
   // цена часа
   const h30 = addD(t, -29), rows = projs.map(p => {
     const inc30 = S.money.filter(m => m.kind === 'in' && m.project === p.id && m.date >= h30 && m.date <= t).reduce((s, m) => s + Number(m.amount || 0), 0);
@@ -657,13 +665,13 @@ function vMoney() {
   if (ins.length) html += `<div class="card" style="border-color:var(--line2)"><span class="label" style="color:var(--blue2)">Что влияет на результат</span>${ins.map(x => `<div class="row small" style="align-items:flex-start;line-height:1.45"><span style="color:${x.up ? '#4E8558' : 'var(--rose)'}">${x.up ? '▲' : '▼'}</span><span>${x.t}</span></div>`).join('')}</div>`;
   // последние операции
   const last = S.money.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
-  if (last.length) html += `<div class="card" style="gap:6px"><span class="b">Последние операции</span>${last.map(m => `<button class="row sb small" data-a="edit-money" data-v="${m.id}" style="background:none;border:none;padding:4px 0;text-align:left"><span>${dShort(m.date)} · ${esc(projOf(m.project) ? projOf(m.project).name : 'Без проекта')}${m.note ? ' · ' + esc(m.note) : ''}</span><span class="b" style="color:${m.kind === 'in' ? 'var(--jade2)' : 'var(--rose)'}">${m.kind === 'in' ? '+' : '−'}${money(m.amount)}</span></button>`).join('')}</div>`;
+  if (last.length) html += `<div class="card" style="gap:6px"><span class="b">Последние операции</span>${last.map(m => `<button class="row sb small" data-a="edit-money" data-v="${m.id}" style="background:none;border:none;padding:4px 0;text-align:left"><span>${dShort(m.date)} · ${esc(projOf(m.project) ? projOf(m.project).name : 'Без проекта')}${m.note ? ' · ' + esc(m.note) : ''}</span><span class="b" style="color:${m.kind === 'in' ? 'var(--jade2)' : m.kind === 'save' || m.kind === 'take' ? 'var(--lav2)' : 'var(--rose)'}">${m.kind === 'in' ? '+' : m.kind === 'save' ? '→ ' : m.kind === 'take' ? '← ' : '−'}${money(m.amount)}</span></button>`).join('')}</div>`;
   const blk = topBlocks();
   html += `<button class="card" data-a="tab-growth" style="text-align:left;background:var(--lavbg);border-color:#DCD2F5;gap:6px"><span class="label" style="color:var(--rose)">Что тормозит</span><span class="small">${blk.length ? blk.slice(0, 3).map(b => esc(b[0]) + ' · ' + b[1]).join('<br>') : 'Отмечай в «Росте», что мешает, — здесь появится главное.'}</span><span class="small b" style="color:var(--lav2)">Разобрать в «Росте» →</span></button>`;
   return html;
 }
 function cushion() {
-  const sv = Number(S.settings.savings) || 0; if (!sv) return '';
+  const sv = savingsBalance(); if (!sv) return '';
   const d = parseD(today()); let s = 0, n = 0;
   for (let i = 1; i <= 3; i++) { const v = monthSum(ymd(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7), 'out'); if (v) { s += v; n++; } }
   return n ? 'Подушка — ' + (sv / (s / n)).toFixed(1).replace('.', ',') + ' мес.' : '';
@@ -695,6 +703,8 @@ function topBlocks() { const m = {}; const f = addD(today(), -30); S.blocks.filt
 function vGrowth() {
   const t = today();
   let html = head('Рост');
+  const ag = activeGoals();
+  html += `<button class="card" data-a="goals" style="text-align:left;background:linear-gradient(160deg,#E3EAFC,#fff);border-color:var(--line2)"><div class="row sb"><span class="label" style="color:var(--blue2)">Мечты и цели</span><span class="small b" style="color:var(--blue2)">${ag.length ? ag.length + ' в пути' : 'начать'} →</span></div>${ag.slice(0, 3).map(g => { const pr = goalProgress(g), sp = SPHM[g.sphere] || SPHM.growth; return `<div class="col" style="gap:4px"><div class="row sb small"><span>${esc(g.title)}</span><span class="b" style="color:${sp.c}">${Math.round(pr.p * 100)}%</span></div><div class="bar" style="height:4px"><i style="width:${pr.p * 100}%;background:${sp.c}"></i></div></div>`; }).join('') || '<span class="small" style="color:var(--ink2)">Запиши мечты — приложение поможет разбить их на шаги.</span>'}</button>`;
   const fears = S.fears.slice().sort((a, b) => (a.created || '') < (b.created || '') ? 1 : -1);
   fears.forEach(f => {
     const st = steps(f), dn = st.filter(s => s.done).length, cur = st.findIndex(s => !s.done);
@@ -741,8 +751,156 @@ function vAstro() {
   html += `<div class="card" style="background:linear-gradient(160deg,#E8EEFB,#fff);border-color:var(--line2)"><div class="row sb"><span class="label" style="color:var(--lav)">Энергия дня · ${sk.phase}</span><span class="tiny mute">Луна ${SIGNS_IN[sk.moSign]}</span></div><span style="font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.3">${adv.title}</span><div class="col small"><div class="row sb"><span style="color:var(--ink2)">Хорошо для</span><span class="b">${adv.good.join(' · ')}</span></div><div class="row sb"><span style="color:var(--ink2)">Бережно с</span><span class="b">${adv.care.join(' · ')}</span></div></div><span class="small" style="line-height:1.45;color:var(--blue2)">${adv.tip}</span>${adv.personal ? `<span class="small" style="line-height:1.45;color:var(--ink2)">${adv.personal}</span>` : ''}${sk.meR ? `<span class="small" style="line-height:1.45;color:var(--rose)">Меркурий ретроградный: время доделывать и перепроверять. Важные договоры — с двойной проверкой.</span>` : ''}</div>`;
   const d0 = addD(t, -((parseD(t).getDay() + 6) % 7)), wk = []; for (let i = 0; i < 7; i++) wk.push(addD(d0, i));
   html += `<div class="card"><span class="b">Лунный календарь недели</span><div class="cal7">${wk.map(d => { const s2 = sky(d), a2 = dayAdvice(s2); const mk = s2.phase === 'Полнолуние' || s2.phase === 'Новолуние' ? '○' : a2.start && ['fire', 'air', 'earth'].indexOf(ELEM[s2.moSign % 4]) >= 0 ? '✦' : '☾'; return `<span style="display:flex;flex-direction:column;gap:3px;${d === t ? 'background:var(--bluebg);border:1px solid var(--blue)' : 'background:#F1F4FA'}"><span class="tiny mute">${WD[parseD(d).getDay()]}</span><b>${parseD(d).getDate()}</b><span class="tiny" style="color:${mk === '✦' ? 'var(--lav)' : mk === '○' ? 'var(--rose)' : '#4E8558'}">${mk}</span></span>`; }).join('')}</div><span class="tiny mute">✦ старт и переговоры · ☾ доделать и отдохнуть · ○ новолуние/полнолуние — без резких решений</span></div>`;
+  // энергии месяца
+  const off = ui.amonth || 0, bdt = parseD(t), md = new Date(bdt.getFullYear(), bdt.getMonth() + off, 1), me = monthEnergy(md.getFullYear(), md.getMonth());
+  const sunTxt = me.suns.map((x, i) => `Солнце ${SIGNS_IN[x.s]}${i === 0 && me.suns.length > 1 ? ' до ' + parseD(me.suns[1].from).getDate() + '-го' : i > 0 ? ' с ' + parseD(x.from).getDate() + '-го' : ''}: ${SIGN_THEME[x.s]}${houseOf(x.s * 30 + 1) != null ? ` — у тебя сфера «${HOUSE_THEME[houseOf(x.s * 30 + 1)]}»` : ''}.`).join('<br>');
+  html += `<div class="card"><div class="row sb"><span class="b">Энергии месяца · ${MN[md.getMonth()]}</span><div class="seg"><button class="${off === 0 ? 'on' : ''}" data-a="amonth" data-v="0">Этот</button><button class="${off === 1 ? 'on' : ''}" data-a="amonth" data-v="1">Следующий</button></div></div><span class="small" style="line-height:1.5">${sunTxt}</span>${me.retroStart ? `<span class="small" style="color:var(--rose)">Месяц начинается с ретроградного Меркурия (с ${dShort(me.retroStart)}).</span>` : ''}<div class="col" style="gap:8px;padding-top:4px;border-top:1px solid var(--line)">${me.ev.filter(e => e.t !== 'sun').map(e => `<div class="row small" style="align-items:flex-start;gap:10px;line-height:1.45"><span class="b" style="width:56px;flex:none;color:${e.t === 'rx' ? 'var(--rose)' : e.t === 'new' || e.t === 'full' ? 'var(--lav)' : 'var(--blue2)'}">${dShort(e.d)}</span><span>${evText(e)}</span></div>`).join('') || '<span class="small mute">Спокойный месяц без крупных смен.</span>'}</div></div>`;
+  // жизненные циклы
+  const lc = lifeCycles();
+  if (lc) html += `<div class="card"><span class="b">Жизненные циклы</span><div class="col" style="gap:4px"><span class="small"><b>Личный год</b> — до дня рождения ${dShort(lc.nextBirthday)} (${inDays(diffD(t, lc.nextBirthday))}). ${diffD(t, lc.nextBirthday) <= 45 ? 'Конец годового цикла: время подвести итоги и загадать намерения на новый личный год — тебе исполнится ' + (lc.age + 1) + '.' : 'Середина цикла — держи курс на свои цели.'}</span></div>${lc.planets.map(p => `<div class="col" style="gap:3px;padding-top:8px;border-top:1px solid var(--line)"><div class="row sb small"><span class="b">${p.title}</span><span class="tiny mute">${p.period}</span></div><span class="small" style="color:var(--ink2);line-height:1.45">${p.text}${p.ret ? ' <b>Сейчас возвращение в позицию твоего рождения — начало нового большого цикла.</b>' : ''}</span></div>`).join('')}</div>`;
+  // статистика
+  const st = astroStats(), pc = x => x[1] ? Math.round(x[0] / x[1] * 100) + '%' : '—';
+  if (st.good[1] + st.care[1] + st.neutral[1] >= 5) html += `<div class="card"><span class="b">Твои задачи и звёзды</span><div class="col small" style="gap:6px"><div class="row sb"><span style="color:var(--lav)">✦ в благоприятные дни</span><span class="b">сделано ${pc(st.good)} · ${st.good[1]} задач</span></div><div class="row sb"><span>○ в нейтральные</span><span class="b">${pc(st.neutral)} · ${st.neutral[1]}</span></div><div class="row sb"><span style="color:var(--rose)">☾ в бережные</span><span class="b">${pc(st.care)} · ${st.care[1]}</span></div></div><span class="tiny mute">Каждая задача с датой получает отметку по Луне и своей сфере. Со временем видно, работает ли это именно для тебя.</span></div>`;
+  else html += `<div class="card" style="gap:4px"><span class="b">Твои задачи и звёзды</span><span class="small mute">Каждая задача с датой получает отметку ✦ или ☾ по Луне и своей сфере. Когда накопится неделя задач, здесь появится твоя статистика.</span></div>`;
   html += `<p class="tiny mute" style="text-align:center;line-height:1.5;margin:0">Положения планет считаются в приложении приблизительно (точность около градуса). Астрология здесь — для ритма и вдохновения, решения всегда за тобой.</p>`;
   return html;
+}
+
+/* ================= мечты и цели ================= */
+function goalSaved(id) { return S.money.filter(m => m.goal === id).reduce((s, m) => s + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0); }
+function savingsBalance() { return (Number(S.settings.savings) || 0) + S.money.reduce((s, m) => s + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0); }
+function goalProgress(g) {
+  const st = steps(g), tl = S.tasks.filter(x => x.goal === g.id), tgt = Number(g.target) || 0, saved = goalSaved(g.id);
+  const parts = st.length + tl.length, dn = st.filter(s => s.done).length + tl.filter(x => truthy(x.done)).length;
+  let p = parts ? dn / parts : 0;
+  if (tgt) p = parts ? (p + Math.min(1, saved / tgt)) / 2 : Math.min(1, saved / tgt);
+  if (g.status === 'done') p = 1;
+  return { p, st, tl, dn, parts, tgt, saved };
+}
+function horizonText(h) {
+  if (!h) return 'без срока';
+  const d = parseD(h), n = diffD(today(), h);
+  const left = n < 0 ? 'срок прошёл' : n < 45 ? 'осталось ' + n + ' ' + plural(n, 'день', 'дня', 'дней') : n < 730 ? 'осталось ' + Math.round(n / 30.4) + ' ' + plural(Math.round(n / 30.4), 'месяц', 'месяца', 'месяцев') : 'осталось ' + (n / 365).toFixed(1).replace('.', ',') + ' года';
+  return 'до ' + d.getDate() + ' ' + MG[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + left;
+}
+function activeGoals() { return S.goals.filter(g => g.status !== 'done').sort((a, b) => (a.horizon || '9999') < (b.horizon || '9999') ? -1 : 1); }
+function goalCard(g, compact) {
+  const pr = goalProgress(g), sp = SPHM[g.sphere] || SPHM.growth, nextI = pr.st.findIndex(s => !s.done), next = nextI >= 0 ? pr.st[nextI] : null;
+  const pct = Math.round(pr.p * 100), bd = next ? bestDays(g.sphere, 1)[0] : null;
+  if (compact) return `<button class="card" data-a="goals" style="text-align:left;background:linear-gradient(150deg,${sp.c}22,#fff 70%);border-color:${sp.c}55;gap:8px"><div class="row sb"><span class="label" style="color:${sp.c}">${g.kind === 'dream' ? 'Моя мечта' : 'Моя цель'} · ${sp.name}</span><span class="small b" style="color:${sp.c}">${pct}%</span></div><span style="font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.25">${esc(g.title)}</span><div class="bar" style="height:5px"><i style="width:${pct}%;background:${sp.c}"></i></div><span class="small" style="color:var(--ink2)">${next ? 'Следующий шаг: ' + esc(next.t) : horizonText(g.horizon)}</span></button>`;
+  return `<div class="card" style="background:linear-gradient(160deg,${sp.c}1f,#fff 60%);border-color:${sp.c}55">
+  <div class="row sb"><span class="label" style="color:${sp.c}">${g.kind === 'dream' ? '✦ Мечта' : '◎ Цель'} · ${sp.full}</span><button class="link" data-a="edit-goal" data-v="${g.id}">Изменить</button></div>
+  <span style="font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.25">${esc(g.title)}</span>
+  ${g.why ? `<span class="small" style="font-style:italic;color:var(--ink2);line-height:1.45">«${esc(g.why)}»</span>` : ''}
+  <span class="tiny mute">${horizonText(g.horizon)}</span>
+  <div class="row"><div class="bar" style="flex:1;height:7px"><i style="width:${pct}%;background:${sp.c}"></i></div><span class="small b" style="color:${sp.c}">${pct}%</span></div>
+  ${pr.st.length ? `<div class="col" style="gap:4px">${pr.st.map((s, i) => `<button class="row" data-a="goal-step" data-v="${g.id}|${i}" style="background:none;border:none;padding:3px 0;text-align:left;font-size:14px"><span style="width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;${s.done ? `background:${sp.c};color:#fff` : i === nextI ? `border:2px solid ${sp.c};color:${sp.c}` : 'border:1.5px solid #AAB6D3;color:var(--mute)'}">${s.done ? '✓' : i + 1}</span><span style="${s.done ? 'color:var(--mute);text-decoration:line-through' : i === nextI ? 'font-weight:600' : 'color:var(--ink2)'}">${esc(s.t)}</span></button>`).join('')}</div>` : '<span class="small mute">Разбей мечту на 3–7 шагов — так к ней легче идти. Нажми «Изменить».</span>'}
+  ${pr.tgt ? `<div class="row sb small" style="color:var(--ink2)"><span>Отложено на мечту</span><span class="b">${money(pr.saved)} из ${money(pr.tgt)} ₽</span></div>` : ''}
+  ${pr.tl.length ? `<span class="small" style="color:var(--ink2)">Задач к этой цели: сделано ${pr.tl.filter(x => truthy(x.done)).length} из ${pr.tl.length}</span>` : ''}
+  ${next ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="goal-task" data-v="${g.id}|${nextI}">Шаг «${esc(next.t.length > 22 ? next.t.slice(0, 22) + '…' : next.t)}» — в задачи</button>${bd ? `<span class="tiny" style="color:var(--lav)">✦ лучший день: ${dShort(bd)}</span>` : ''}</div>` : `<button class="btn sm jade" style="align-self:flex-start" data-a="goal-done" data-v="${g.id}">Сбылось! · +300 ✦</button>`}
+  </div>`;
+}
+function vGoals() {
+  const act = activeGoals(), done = S.goals.filter(g => g.status === 'done');
+  let html = head('Мечты и цели', { back: 'tab-growth' });
+  html += `<span class="small" style="color:var(--ink2);line-height:1.5">Мечта — то, что зажигает. Цель — мечта со сроком и шагами. Каждый сделанный шаг: +40 ✦, сбывшаяся мечта: +300 ✦. Привязывай к мечте задачи и отложенные деньги — прогресс посчитается сам.</span>`;
+  if (!act.length) html += `<div class="card"><div class="empty">Запиши первую мечту: о чём ты думаешь, когда никто не видит?</div></div>`;
+  act.forEach(g => html += goalCard(g));
+  html += `<button class="btn ghost wide" data-a="new" data-v="goal">+ Мечта или цель</button>`;
+  if (done.length) html += `<div class="card" style="gap:6px"><span class="label" style="color:var(--jade2)">Сбылось ✦</span>${done.map(g => `<button class="row sb small" data-a="edit-goal" data-v="${g.id}" style="background:none;border:none;padding:4px 0;text-align:left"><span>✦ ${esc(g.title)}</span><span class="mute">${g.doneAt ? dShort(g.doneAt.slice(0, 10)) : ''}</span></button>`).join('')}</div>`;
+  return html;
+}
+const goalOpts = sel => `<option value="">— не привязывать —</option>` + activeGoals().concat(S.goals.filter(g => g.status === 'done' && g.id === sel)).map(g => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(g.title)}</option>`).join('');
+function formGoal(g) {
+  const isNew = !g; g = g || { id: uid('g'), title: '', why: '', sphere: 'growth', horizon: addD(today(), 365), kind: 'dream', target: '', steps: '[]', status: 'active', created: today() };
+  const st = steps(g);
+  openSheet(`${sheetHead(isNew ? 'Мечта или цель' : 'Изменить')}
+  <div class="chips" id="o_kind"><button class="chip ${g.kind !== 'goal' ? 'on' : ''}" data-a="pick" data-g="o_kind" data-v="dream">✦ Мечта</button><button class="chip ${g.kind === 'goal' ? 'on' : ''}" data-a="pick" data-g="o_kind" data-v="goal">◎ Цель</button></div>
+  <label class="field"><span>О чём мечтаю</span><input type="text" id="o_title" value="${esc(g.title)}" placeholder="Своя сеть студий за рубежом, дом у моря…"></label>
+  <label class="field"><span>Зачем мне это? Что я почувствую, когда это сбудется?</span><textarea id="o_why">${esc(g.why || '')}</textarea></label>
+  <div class="grid2"><label class="field"><span>Сфера</span><select id="o_sph">${sphOpts(g.sphere)}</select></label><label class="field"><span>К какому сроку</span><input type="date" id="o_hor" value="${esc(g.horizon || '')}"></label></div>
+  <label class="field"><span>Шаги — каждый с новой строки, от первого к последнему</span><textarea id="o_steps" style="min-height:120px" placeholder="Посчитать, сколько нужно денег&#10;Найти 3 варианта&#10;Отложить первую сумму">${esc(st.map(s => s.t).join('\n'))}</textarea></label>
+  <label class="field"><span>Нужна сумма, ₽ (если мечта про деньги)</span><input type="number" inputmode="numeric" id="o_tgt" value="${esc(g.target || '')}"></label>
+  <button class="btn wide" data-a="save-goal" data-v="${g.id}">Сохранить</button>
+  ${isNew ? '' : `${g.status === 'done' ? `<button class="btn soft wide" data-a="goal-undone" data-v="${g.id}">Вернуть в активные</button>` : ''}<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-goal" data-v="${g.id}">Удалить</button>`}`, () => { window._editGoal = g; if (isNew) setTimeout(() => $('#o_title').focus(), 50); });
+}
+
+/* ================= астрология: задачи, месяц, циклы ================= */
+const SIGNS_TO = ['в Овна', 'в Тельца', 'в Близнецов', 'в Рака', 'во Льва', 'в Деву', 'в Весы', 'в Скорпиона', 'в Стрельца', 'в Козерога', 'в Водолея', 'в Рыб'];
+const SIGN_THEME = ['смелость, старт и инициатива', 'деньги, тело, удовольствие и устойчивость', 'общение, учёба и переговоры', 'дом, семья и забота', 'творчество, яркость и любовь', 'порядок, здоровье и детали', 'партнёрства, красота и баланс', 'глубина, трансформация и общие деньги', 'расширение, обучение и путешествия', 'цели, структура и карьера', 'свобода, команды и новые идеи', 'интуиция, отдых и вдохновение'];
+const HOUSE_THEME = ['ты сама: образ, тело, самоощущение', 'деньги, доход и самооценка', 'общение, учёба, документы, поездки', 'дом, семья, корни', 'творчество, радость, любовь, дети', 'работа, режим, здоровье', 'партнёрства и отношения', 'общие деньги, кризисы и перерождение', 'обучение, путешествия, кругозор', 'карьера, статус, большие цели', 'друзья, команды, планы на будущее', 'отдых, восстановление, внутренняя работа'];
+const jdD = s => { const d = parseD(s); return jdOf(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 5)); };
+let NT_CACHE = null, NT_KEY = '';
+function natalC() { const k = [S.settings.birth_date, S.settings.birth_time, S.settings.birth_lat, S.settings.birth_lon, S.settings.birth_tz].join('|'); if (k !== NT_KEY) { NT_KEY = k; NT_CACHE = natal(); } return NT_CACHE; }
+function houseOf(lon) { const nt = natalC(); return nt && nt.asc != null ? (sign(lon) - sign(nt.asc) + 12) % 12 : null; }
+const SKY_CACHE = {};
+function skyC(d) { return SKY_CACHE[d] || (SKY_CACHE[d] = sky(d)); }
+function taskAstro(sphId, date) {
+  if (!date) return null;
+  const sk = skyC(date), adv = dayAdvice(sk), nm = SPHM[sphId] ? SPHM[sphId].name : '';
+  let k = 'neutral';
+  if (adv.good.indexOf(nm) >= 0) k = 'good';
+  else if (adv.care.indexOf(nm) >= 0 || sk.phase === 'Новолуние' || sk.phase === 'Полнолуние') k = 'care';
+  else if (adv.start && (sphId === 'work' || sphId === 'finance')) k = 'good';
+  return { k, sk, adv };
+}
+function astroBadge(t) { const a = taskAstro(t.sphere, t.date); if (!a || a.k === 'neutral') return ''; return a.k === 'good' ? '<span style="color:var(--lav)">✦ звёзды за</span>' : '<span style="color:var(--rose)">☾ бережно</span>'; }
+function bestDays(sphId, n) { const out = []; for (let i = 0; i < 21 && out.length < n; i++) { const d = addD(today(), i), a = taskAstro(sphId, d); if (a.k === 'good') out.push(d); } return out; }
+function astroLine(sphId, date) {
+  const sp = SPHM[sphId]; if (!sp) return '';
+  if (!date) { const b = bestDays(sphId, 3); return b.length ? `☾ Лучшие дни для «${sp.name}»: ${b.map(dShort).join(', ')}` : ''; }
+  const a = taskAstro(sphId, date), txt = a.k === 'good' ? `✦ ${dShort(date)}: Луна ${SIGNS_IN[a.sk.moSign]}, ${a.sk.phase.toLowerCase()} — хороший день для «${sp.name}».` : a.k === 'care' ? `☾ ${dShort(date)}: Луна ${SIGNS_IN[a.sk.moSign]}, ${a.sk.phase.toLowerCase()} — для «${sp.name}» день бережный: оставь запас времени.` : `○ ${dShort(date)}: Луна ${SIGNS_IN[a.sk.moSign]} — для «${sp.name}» нейтральный день.`;
+  const b = a.k === 'good' ? [] : bestDays(sphId, 2).filter(d => d !== date);
+  return txt + (b.length ? ` Лучше: ${b.map(dShort).join(', ')}.` : '');
+}
+function astroStats() {
+  const t = today(), r = { good: [0, 0], care: [0, 0], neutral: [0, 0] };
+  S.tasks.forEach(x => { if (!x.date || x.date >= t) return; const a = taskAstro(x.sphere, x.date); r[a.k][1]++; if (truthy(x.done)) r[a.k][0]++; });
+  return r;
+}
+function monthEnergy(y, m) {
+  const from = ymd(new Date(y, m, 1)), to = ymd(new Date(y, m + 1, 0)), ev = [], suns = [];
+  let pd = addD(from, -1), ps = skyC(pd), pj = jdD(pd), pv = sign(geoLon('ve', pj)), pm = sign(geoLon('ma', pj)), psu = sign(ps.su);
+  suns.push({ s: psu, from: from });
+  let retroStart = null;
+  if (ps.meR) { for (let i = 1; i < 40; i++) { if (!skyC(addD(pd, -i)).meR) { retroStart = addD(pd, -i + 1); break; } } }
+  for (let d = from; d <= to; d = addD(d, 1)) {
+    const s = skyC(d), j = jdD(d), ve = sign(geoLon('ve', j)), ma = sign(geoLon('ma', j)), su = sign(s.su);
+    if (ps.el > 300 && s.el < 60) ev.push({ d, t: 'new', s: s.moSign });
+    if (ps.el < 180 && s.el >= 180) ev.push({ d, t: 'full', s: s.moSign });
+    if (su !== psu) { ev.push({ d, t: 'sun', s: su }); suns.push({ s: su, from: d }); }
+    if (ve !== pv) ev.push({ d, t: 've', s: ve });
+    if (ma !== pm) ev.push({ d, t: 'ma', s: ma });
+    if (s.meR && !ps.meR) ev.push({ d, t: 'rx', s: sign(geoLon('me', j)) });
+    if (!s.meR && ps.meR) ev.push({ d, t: 'dx', s: sign(geoLon('me', j)) });
+    ps = s; psu = su; pv = ve; pm = ma;
+  }
+  return { from, to, ev, suns, retroStart };
+}
+function evText(e) {
+  const h = houseOf(e.s * 30 + 1), hp = h != null ? ` У тебя это сфера «${HOUSE_THEME[h]}».` : '';
+  if (e.t === 'new') return `<b>Новолуние ${SIGNS_IN[e.s]}</b> — загадай намерение: ${SIGN_THEME[e.s]}.${hp}`;
+  if (e.t === 'full') return `<b>Полнолуние ${SIGNS_IN[e.s]}</b> — итоги и эмоции, без резких решений.${hp}`;
+  if (e.t === 'sun') return `<b>Солнце входит ${SIGNS_TO[e.s]}</b> — новая тема: ${SIGN_THEME[e.s]}.`;
+  if (e.t === 've') return `<b>Венера ${SIGNS_IN[e.s]}</b> — любовь, красота и деньги окрашиваются темой: ${SIGN_THEME[e.s]}.`;
+  if (e.t === 'ma') return `<b>Марс ${SIGNS_IN[e.s]}</b> — энергия и напор уходят в: ${SIGN_THEME[e.s]}.`;
+  if (e.t === 'rx') return `<b>Меркурий разворачивается назад</b> — 3 недели перепроверять договоры, переписку и технику.`;
+  if (e.t === 'dx') return `<b>Меркурий снова прямой</b> — можно запускать и подписывать.`;
+  return '';
+}
+function scanIngress(k, jd0, dir) { const s0 = sign(geoLon(k, jd0)); for (let i = 1; i < 1100; i++) { const j = jd0 + dir * i; if (sign(geoLon(k, j)) !== s0) return dir > 0 ? j : j + 1; } return null; }
+function jdToStr(j) { const d = new Date((j - 2440587.5) * 864e5); return ymd(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
+function lifeCycles() {
+  const nt = natalC(); if (!nt) return null;
+  const t = today(), j = jdD(t), out = [];
+  [['ju', 'Юпитер', 'рост, удача и расширение'], ['sa', 'Сатурн', 'проверка, ответственность и структура']].forEach(([k, nm, what]) => {
+    const lon = geoLon(k, j), s = sign(lon), h = houseOf(lon), a = scanIngress(k, j, -1), b = scanIngress(k, j, 1);
+    out.push({ title: `${nm} ${SIGNS_IN[s]}`, period: (a ? 'с ' + dShort(jdToStr(a)).slice(3) + '.' + jdToStr(a).slice(0, 4) : '') + (b ? ' до ' + dShort(jdToStr(b)).slice(3) + '.' + jdToStr(b).slice(0, 4) : ''), text: `${what}${h != null ? ' — в твоей сфере «' + HOUSE_THEME[h] + '»' : ''}.`, ret: sign(lon) === sign(nt[k]) });
+  });
+  const bd = S.settings.birth_date, by = Number(t.slice(0, 4));
+  let nb = by + bd.slice(4); if (nb <= t) nb = (by + 1) + bd.slice(4);
+  const age = Number(nb.slice(0, 4)) - Number(bd.slice(0, 4)) - 1;
+  return { planets: out, nextBirthday: nb, age };
 }
 
 /* ================= экран: Лавка ================= */
@@ -770,7 +928,7 @@ function vShop() {
 function vSettings() {
   const st = S.settings;
   let html = head('Профиль', { back: 'tab-today', noPts: true });
-  html += `<div class="card"><label class="field"><span>Имя</span><input type="text" id="s_name" value="${esc(st.name)}"></label><label class="field"><span>Цель дохода на месяц, ₽</span><input type="number" inputmode="numeric" id="s_goal" value="${esc(st.money_goal)}"></label><label class="field"><span>Сбережения, ₽ (для расчёта подушки)</span><input type="number" inputmode="numeric" id="s_sav" value="${esc(st.savings)}"></label></div>`;
+  html += `<div class="card"><label class="field"><span>Имя</span><input type="text" id="s_name" value="${esc(st.name)}"></label><label class="field"><span>Цель дохода на месяц, ₽</span><input type="number" inputmode="numeric" id="s_goal" value="${esc(st.money_goal)}"></label><label class="field"><span>Уже было отложено до приложения, ₽</span><input type="number" inputmode="numeric" id="s_sav" value="${esc(st.savings)}"></label><label class="field"><span>Цель накоплений, ₽</span><input type="number" inputmode="numeric" id="s_sgoal" value="${esc(st.savings_goal || '')}"></label></div>`;
   html += `<div class="card"><span class="b">Натальная карта</span><div class="grid2"><label class="field"><span>Дата рождения</span><input type="date" id="s_bd" value="${esc(st.birth_date)}"></label><label class="field"><span>Время</span><input type="time" id="s_bt" value="${esc(st.birth_time)}"></label></div><label class="field"><span>Город</span><input type="text" id="s_bp" value="${esc(st.birth_place)}"></label><div class="grid2"><label class="field"><span>Широта</span><input type="text" inputmode="decimal" id="s_lat" value="${esc(st.birth_lat)}"></label><label class="field"><span>Долгота</span><input type="text" inputmode="decimal" id="s_lon" value="${esc(st.birth_lon)}"></label></div><label class="field"><span>Часовой пояс в момент рождения (UTC+)</span><input type="text" inputmode="decimal" id="s_tz" value="${esc(st.birth_tz)}"></label></div>`;
   html += `<button class="btn wide" data-a="save-settings">Сохранить</button>`;
   html += `<div class="card small" style="color:var(--ink2)"><span class="row"><span class="sync"></span>${CFG ? 'Данные сохраняются в твою Google-таблицу' + (Q.length ? ' · ждут отправки: ' + Q.length : '') : 'Приложение не подключено к твоей таблице: данные только на этом телефоне.'}</span>${CFG ? '<button class="link" data-a="sync-now" style="align-self:flex-start">Обновить сейчас</button>' : connectBox()}</div>`;
@@ -790,7 +948,7 @@ const projOpts = sel => S.projects.filter(p => truthy(p.active) || p.active === 
 const sphOpts = sel => SPH.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.full}</option>`).join('');
 function formTask(t, preset) {
   preset = preset || {};
-  const isNew = !t; t = t || { id: uid('t'), title: '', project: ui.sub && ui.sub.startsWith('project:') ? ui.sub.split(':')[1] : (preset.sphere ? 'p_me' : 'p_chernika'), sphere: preset.sphere || '', date: today(), minutes: 25, money: false, to: '', created: new Date().toISOString() };
+  const isNew = !t; t = t || { id: uid('t'), title: '', project: ui.sub && ui.sub.startsWith('project:') ? ui.sub.split(':')[1] : (preset.sphere ? 'p_me' : 'p_chernika'), sphere: preset.sphere || '', date: today(), minutes: 25, money: false, to: '', goal: preset.goal || '', created: new Date().toISOString() };
   if (!t.sphere) { const p = projOf(t.project); t.sphere = p ? p.sphere : 'work'; }
   const dsel = !t.date ? 'none' : t.date === today() ? 'today' : t.date === addD(today(), 1) ? 'tom' : 'date';
   openSheet(`${sheetHead(isNew ? 'Новая задача' : 'Задача')}
@@ -798,14 +956,22 @@ function formTask(t, preset) {
   <div class="grid2"><label class="field"><span>Проект</span><select id="f_proj">${projOpts(t.project)}</select></label><label class="field"><span>Сфера</span><select id="f_sph">${sphOpts(t.sphere)}</select></label></div>
   <div class="field"><span>Когда</span><div class="chips" id="f_when">${[['today', 'Сегодня'], ['tom', 'Завтра'], ['none', 'Без даты'], ['date', 'Дата']].map(x => `<button class="chip ${dsel === x[0] ? 'on' : ''}" data-a="pick" data-g="f_when" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><input type="date" id="f_date" value="${esc(t.date || today())}" style="display:${dsel === 'date' ? 'block' : 'none'}"></div>
   <div class="field"><span>Сколько времени</span><div class="chips" id="f_min">${[10, 25, 45, 60, 90].map(m => `<button class="chip ${Number(t.minutes) === m ? 'on' : ''}" data-a="pick" data-g="f_min" data-v="${m}">${m} мин</button>`).join('')}</div></div>
+  <div id="f_astro" class="small" style="color:var(--lav2);background:var(--lavbg);border-radius:12px;padding:10px 12px;line-height:1.45"></div>
+  ${S.goals.length ? `<label class="field"><span>Ведёт к мечте (необязательно)</span><select id="f_goal">${goalOpts(t.goal || preset.goal || '')}</select></label>` : ''}
   <label class="row" style="font-size:15px"><input type="checkbox" id="f_money" ${truthy(t.money) ? 'checked' : ''}>Денежная задача ₽ — прямо ведёт к доходу</label>
   <label class="row" style="font-size:15px"><input type="checkbox" id="f_focus" ${truthy(t.focus) ? 'checked' : ''}>Фокус дня</label>
   <label class="field"><span>Обещала кому (необязательно)</span><input type="text" id="f_to" value="${esc(t.to || '')}" placeholder="Наталье, Даше, команде…"></label>
   <button class="btn wide" data-a="save-task" data-v="${t.id}">Сохранить</button>
   ${isNew ? '' : `<div class="row" style="gap:8px">${!truthy(t.done) ? `<button class="btn soft" style="flex:1" data-a="postpone" data-v="${t.id}">На завтра</button>` : ''}<button class="btn ghost" style="flex:1;color:var(--rose);border-color:#EBC3CD" data-a="del-task" data-v="${t.id}">Удалить</button></div>${Number(t.moves) >= 3 && !truthy(t.done) ? procrast(t) : ''}`}`, () => {
-    window._editTask = t; $('#f_proj').addEventListener('change', e => { const p = projOf(e.target.value); if (p) $('#f_sph').value = p.sphere; });
+    window._editTask = t; $('#f_proj').addEventListener('change', e => { const p = projOf(e.target.value); if (p) $('#f_sph').value = p.sphere; updAstro(); });
+    $('#f_sph').addEventListener('change', updAstro); $('#f_date').addEventListener('change', updAstro); updAstro();
     if (isNew) setTimeout(() => $('#f_title').focus(), 50);
   });
+}
+function updAstro() {
+  const el = $('#f_astro'); if (!el) return;
+  const w = pickVal('f_when'), d = w === 'today' ? today() : w === 'tom' ? addD(today(), 1) : w === 'none' ? '' : val('f_date');
+  const txt = astroLine(val('f_sph'), d); el.textContent = txt; el.style.display = txt ? 'block' : 'none';
 }
 function procrast(t) { return `<div class="card" style="background:var(--rosebg);border-color:#EBC3CD;gap:8px"><span class="label" style="color:var(--rose)">Переносится уже ${t.moves} раз</span><span class="small">Что мешает?</span><div class="chips"><button class="chip" data-a="why" data-v="${t.id}|split">Неясно, с чего начать</button><button class="chip" data-a="why" data-v="${t.id}|fear">Страшно</button><button class="chip" data-a="why" data-v="${t.id}|deleg">Это не моя задача</button><button class="chip" data-a="why" data-v="${t.id}|drop">Уже не нужно</button></div></div>`; }
 function pickVal(g) { const el = document.querySelector('#' + g + ' .chip.on'); return el ? el.dataset.v : ''; }
@@ -814,7 +980,7 @@ function saveTask(id) {
   t.title = val('f_title'); if (!t.title) { toast('Напиши, что сделать'); return; }
   t.project = val('f_proj'); t.sphere = val('f_sph');
   const w = pickVal('f_when'); t.date = w === 'today' ? today() : w === 'tom' ? addD(today(), 1) : w === 'none' ? '' : val('f_date');
-  t.minutes = Number(pickVal('f_min')) || 25; t.money = $('#f_money').checked; t.focus = $('#f_focus').checked; t.to = val('f_to');
+  t.minutes = Number(pickVal('f_min')) || 25; if ($('#f_goal')) t.goal = val('f_goal'); t.money = $('#f_money').checked; t.focus = $('#f_focus').checked; t.to = val('f_to');
   if (t.focus) S.tasks.filter(x => x.id !== t.id && truthy(x.focus) && x.date === t.date).forEach(x => put('tasks', Object.assign({}, x, { focus: false })));
   put('tasks', t); closeSheet(); toast('Сохранено');
 }
@@ -871,12 +1037,13 @@ function formTeam(x, preset) {
   <div class="grid2"><label class="field"><span>Проект</span><select id="m_proj">${projOpts(x.project)}</select></label><label class="field"><span>Срок</span><input type="date" id="m_due" value="${esc(x.due)}"></label></div>
   <button class="btn wide" data-a="save-team" data-v="${x.id}">Сохранить</button>${isNew ? '' : `<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-team" data-v="${x.id}">Удалить</button>`}`, () => { window._editTeam = x; });
 }
-function formMoney(m) {
-  const isNew = !m; m = m || { id: uid('m'), kind: 'in', amount: '', project: 'p_chernika', date: today(), note: '' };
+function formMoney(m, forceNew) {
+  const isNew = !m || forceNew; m = m || { id: uid('m'), kind: 'in', amount: '', project: 'p_chernika', date: today(), note: '' };
   openSheet(`${sheetHead(isNew ? 'Деньги' : 'Операция')}
-  <div class="chips" id="g_kind"><button class="chip ${m.kind === 'in' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="in">Доход</button><button class="chip ${m.kind === 'out' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="out">Расход</button></div>
+  <div class="chips" id="g_kind"><button class="chip ${m.kind === 'in' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="in">Доход</button><button class="chip ${m.kind === 'out' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="out">Расход</button><button class="chip ${m.kind === 'save' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="save">Отложила</button><button class="chip ${m.kind === 'take' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="take">Взяла из отложенного</button></div>
   <label class="field"><span>Сумма, ₽</span><input type="number" inputmode="numeric" id="g_amt" value="${esc(m.amount)}"></label>
   <div class="grid2"><label class="field"><span>Проект</span><select id="g_proj">${projOpts(m.project)}</select></label><label class="field"><span>Дата</span><input type="date" id="g_date" value="${esc(m.date)}"></label></div>
+  ${S.goals.length ? `<label class="field"><span>На мечту (для «Отложила» — необязательно)</span><select id="g_goal">${goalOpts(m.goal || '')}</select></label>` : ''}
   <label class="field"><span>Заметка</span><input type="text" id="g_note" value="${esc(m.note)}" placeholder="Зарплата, процент от прироста, оплата сайта…"></label>
   <button class="btn wide jade" data-a="save-money" data-v="${m.id}">Сохранить</button>${isNew ? '' : `<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-money" data-v="${m.id}">Удалить</button>`}`, () => { window._editMoney = m; if (isNew) setTimeout(() => $('#g_amt').focus(), 50); });
 }
@@ -942,13 +1109,14 @@ document.addEventListener('click', e => {
     case 'project': go('projects', 'project:' + v); break;
     case 'per': ui.per = Number(v); LS.set('sz_ui', { tab: ui.tab, per: ui.per }); render(); break;
     case 'close': closeSheet(); break;
-    case 'pick': { document.querySelectorAll('#' + el.dataset.g + ' .chip').forEach(c => c.classList.toggle('on', c === el)); if (el.dataset.g === 'f_when') $('#f_date').style.display = v === 'date' ? 'block' : 'none'; if (el.dataset.g === 'c_type') ['month', 'week', 'every', 'once'].forEach(k => $('#c_rule_' + k).style.display = k === v ? 'block' : 'none'); break; }
+    case 'pick': { document.querySelectorAll('#' + el.dataset.g + ' .chip').forEach(c => c.classList.toggle('on', c === el)); if (el.dataset.g === 'f_when') { $('#f_date').style.display = v === 'date' ? 'block' : 'none'; updAstro(); } if (el.dataset.g === 'c_type') ['month', 'week', 'every', 'once'].forEach(k => $('#c_rule_' + k).style.display = k === v ? 'block' : 'none'); break; }
     case 'new': {
       if (v === 'task') formTask(null, { sphere: el.dataset.sphere });
       if (v === 'cp') formCp(null, el.dataset.person);
       if (v === 'team') formTeam();
       if (v === 'money') formMoney();
       if (v === 'fear') formFear();
+      if (v === 'goal') formGoal();
       if (['thought', 'win', 'person', 'project', 'reward'].indexOf(v) >= 0) formSimple(v);
       break;
     }
@@ -981,7 +1149,7 @@ document.addEventListener('click', e => {
     case 'save-team': { const x = Object.assign({}, window._editTeam); x.person = val('m_person'); x.title = val('m_title'); if (!x.title) { toast('Напиши поручение'); break; } x.project = val('m_proj'); x.due = val('m_due'); put('team', x); closeSheet(); toast('Сохранено'); break; }
     case 'del-team': if (confirm('Удалить поручение?')) { del('team', v); closeSheet(); } break;
     case 'delegate': formTeam({ id: uid('tm'), person: '', title: v, project: 'p_chernika', due: addD(t, 7), status: 'open', created: t }); break;
-    case 'save-money': { const m = Object.assign({}, window._editMoney); m.kind = pickVal('g_kind') || 'in'; m.amount = Number(val('g_amt')) || 0; if (!m.amount) { toast('Введи сумму'); break; } m.project = val('g_proj'); m.date = val('g_date') || t; m.note = val('g_note'); put('money', m); closeSheet(); toast('Сохранено'); break; }
+    case 'save-money': { const m = Object.assign({}, window._editMoney); m.kind = pickVal('g_kind') || 'in'; m.amount = Number(val('g_amt')) || 0; if (!m.amount) { toast('Введи сумму'); break; } m.project = val('g_proj'); m.date = val('g_date') || t; m.note = val('g_note'); if ($('#g_goal')) m.goal = val('g_goal'); put('money', m); closeSheet(); toast(m.kind === 'save' ? 'Отложено · +15 ✦' : 'Сохранено'); break; }
     case 'edit-money': formMoney(S.money.find(m => m.id === v)); break;
     case 'del-money': if (confirm('Удалить операцию?')) { del('money', v); closeSheet(); } break;
     case 'checkin': formCheckin(); break;
@@ -996,6 +1164,16 @@ document.addEventListener('click', e => {
     case 'block': put('blocks', { id: uid('b'), date: t, tag: v }); toast('Замечено: ' + v); render(); break;
     case 'block-new': { const s = prompt('Что тормозит?'); if (s && s.trim()) { put('blocks', { id: uid('b'), date: t, tag: s.trim() }); render(); } break; }
     case 'save-simple': saveSimple(v); break;
+    case 'goals': go(ui.tab, 'goals'); break;
+    case 'new-save': formMoney({ id: uid('m'), kind: 'save', amount: '', project: '', date: t, note: '' }, true); break;
+    case 'amonth': ui.amonth = Number(v); render(); break;
+    case 'edit-goal': formGoal(S.goals.find(g => g.id === v)); break;
+    case 'save-goal': { const g = Object.assign({}, window._editGoal), old = steps(g); g.title = val('o_title'); if (!g.title) { toast('Напиши мечту'); break; } g.kind = pickVal('o_kind') || 'dream'; g.why = $('#o_why').value.trim(); g.sphere = val('o_sph'); g.horizon = val('o_hor'); g.target = Number(val('o_tgt')) || ''; g.steps = JSON.stringify($('#o_steps').value.split('\n').map(x => x.trim()).filter(Boolean).map(x => old.find(o => o.t === x) || { t: x })); put('goals', g); closeSheet(); toast('Сохранено ✦'); break; }
+    case 'del-goal': if (confirm('Удалить эту мечту?')) { del('goals', v); closeSheet(); } break;
+    case 'goal-step': { const [id, i] = v.split('|'), g = Object.assign({}, S.goals.find(x => x.id === id)), st = steps(g), s = st[Number(i)]; s.done = !s.done; s.at = s.done ? t : ''; g.steps = JSON.stringify(st); put('goals', g); if (s.done) { haptic(); toast('+40 ✦ · ты ближе к мечте'); } render(); break; }
+    case 'goal-task': { const [id, i] = v.split('|'), g = S.goals.find(x => x.id === id), st = steps(g); formTask(null, { sphere: g.sphere, goal: g.id }); $('#f_title').value = st[Number(i)].t; break; }
+    case 'goal-done': { const g = Object.assign({}, S.goals.find(x => x.id === v)); g.status = 'done'; g.doneAt = localNow(); put('goals', g); put('wins', { id: uid('w'), date: t, text: 'Сбылось: ' + g.title }); haptic(); toast('Мечта сбылась! +300 ✦'); render(); break; }
+    case 'goal-undone': { const g = Object.assign({}, S.goals.find(x => x.id === v)); g.status = 'active'; g.doneAt = ''; put('goals', g); closeSheet(); break; }
     case 'wheel': formWheel(); break;
     case 'save-wheel': { const mk = t.slice(0, 7), sc = {}; SPH.forEach(s => sc[s.id] = Number($('#w_' + s.id).value)); put('wheel', { id: 'wh_' + mk, month: mk, date: t, scores: JSON.stringify(sc) }); closeSheet(); toast('+20 ✦'); break; }
     case 'letter': formLetter(); break;
@@ -1006,7 +1184,7 @@ document.addEventListener('click', e => {
     case 'edit-reward': formReward(v); break;
     case 'save-reward': { const r = Object.assign({}, S.rewards.find(x => x.id === v)); r.title = val('w_t') || r.title; r.cost = Number(val('w_c')) || r.cost; if ($('#w_b')) r.big = $('#w_b').checked; put('rewards', r); closeSheet(); break; }
     case 'del-reward': if (confirm('Удалить награду?')) { del('rewards', v); closeSheet(); } break;
-    case 'save-settings': { const m = { name: 's_name', money_goal: 's_goal', savings: 's_sav', birth_date: 's_bd', birth_time: 's_bt', birth_place: 's_bp', birth_lat: 's_lat', birth_lon: 's_lon', birth_tz: 's_tz' }; Object.keys(m).forEach(k => { const x = val(m[k]); if (String(S.settings[k] || '') !== x) setSetting(k, x); }); saveCache(); toast('Сохранено'); render(); break; }
+    case 'save-settings': { const m = { name: 's_name', money_goal: 's_goal', savings: 's_sav', savings_goal: 's_sgoal', birth_date: 's_bd', birth_time: 's_bt', birth_place: 's_bp', birth_lat: 's_lat', birth_lon: 's_lon', birth_tz: 's_tz' }; Object.keys(m).forEach(k => { const x = val(m[k]); if (String(S.settings[k] || '') !== x) setSetting(k, x); }); saveCache(); toast('Сохранено'); render(); break; }
     case 'sync-now': refresh(); toast('Обновляю…'); break;
     case 'connect': { const raw = val('s_link'), i = raw.indexOf('#'); const h = new URLSearchParams(i >= 0 ? raw.slice(i + 1) : ''); if (!h.get('k') || !h.get('api')) { toast('Это не та ссылка — нужна ссылка с #api=…'); break; } CFG = setCfg({ k: h.get('k'), api: h.get('api') }); toast('Подключаю…'); refresh().then(() => { render(); toast('Подключено ✓'); }); break; }
   }

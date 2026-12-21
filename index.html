@@ -417,6 +417,7 @@ function dayAdvice(sk) {
 
 /* ================= интерфейс: общее ================= */
 let ui = LS.get('sz_ui', { tab: 'today', sub: null, per: 7 });
+if (ui.tab === 'health') { ui.tab = 'spheres'; ui.sub = 'health'; }
 ui.sub = null;
 const go = (tab, sub) => { ui.tab = tab; ui.sub = sub || null; LS.set('sz_ui', { tab: ui.tab, per: ui.per }); render(); window.scrollTo(0, 0); };
 let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
@@ -431,7 +432,7 @@ function head(title, opts) {
   return `<div class="row sb"><div class="row" style="gap:12px">${opts.back ? `<button class="icon-btn" data-a="${opts.back}" aria-label="Назад">${ico('back', 20)}</button>` : ''}<div class="col" style="gap:3px">${opts.sub ? `<span class="small mute">${opts.sub}</span>` : ''}<h1>${title}</h1></div></div>${opts.noPts ? '' : `<button class="pill" data-a="shop">✦ ${money(p.bal)}</button>`}</div>`;
 }
 function renderNav() {
-  const T = [['today', 'sun', 'Сегодня'], ['projects', 'folder', 'Проекты'], ['goals', 'target', 'Цели'], ['money', 'coin', 'Деньги'], ['health', 'heart', 'Здоровье'], ['growth', 'sprout', 'Рост'], ['spheres', 'star', 'Сферы']];
+  const T = [['today', 'sun', 'Сегодня'], ['projects', 'folder', 'Проекты'], ['goals', 'target', 'Цели'], ['money', 'coin', 'Деньги'], ['growth', 'sprout', 'Рост'], ['spheres', 'star', 'Сферы']];
   $('#nav').innerHTML = T.map(t => `<button class="${ui.tab === t[0] && !ui.sub ? 'on' : ''}" data-a="tab" data-v="${t[0]}">${ico(t[1])}${t[2]}</button>`).join('');
 }
 function render() {
@@ -478,6 +479,7 @@ function vToday() {
     html += `<button class="link" data-a="checkin" style="align-self:flex-start">Изменить</button>`;
   } else html += `<button class="btn soft" data-a="checkin">Как ты сегодня? · +5 ✦</button>`;
   html += `</div>`;
+  html += cycleHint();
   if (hg) html += `<div class="card" style="background:var(--lavbg);border-color:#DCD2F5;gap:6px"><span class="label" style="color:var(--lav2)">Голодная сфера</span><span class="small">«${SPHM[hg].full}» почти без внимания 7 дней. Любая задача в ней сейчас — <b>✦ ×2</b>.</span><button class="btn sm lav" style="align-self:flex-start" data-a="new" data-v="task" data-sphere="${hg}">Добавить шаг</button></div>`;
   const tg = activeGoals()[0];
   html += tg ? goalCard(tg, true) : `<button class="card" data-a="goals" style="text-align:left;gap:4px;background:linear-gradient(150deg,#ECE6FB,#fff 70%);border-color:#DCD2F5"><span class="label" style="color:var(--lav2)">Мечты и цели</span><span class="small">Запиши, о чём мечтаешь, — разобьём на шаги и будем идти. →</span></button>`;
@@ -519,6 +521,7 @@ function vSpheres() {
     const c = cur[s.id], p = prev[s.id], pct = c.plan ? Math.round(c.done / c.plan * 100) : 0, dlt = Math.round(c.done - p.done);
     return `${i ? '<div class="sep"></div>' : ''}<div class="col" style="gap:6px;padding:11px 0"><div class="row"><span class="dot" style="background:${s.c}"></span><span style="flex:1;font-weight:600">${s.full}</span><span class="small" style="color:var(--ink2)">поставлено ${Math.round(c.plan)} · сделано ${Math.round(c.done)}</span></div><div class="row"><div class="bar" style="flex:1;height:5px"><i style="width:${pct}%;background:${s.c}"></i></div><span class="tiny b" style="color:${dlt > 0 ? '#4E8558' : dlt < 0 ? 'var(--rose)' : 'var(--mute)'};width:34px;text-align:right">${dlt > 0 ? '▲ ' + dlt : dlt < 0 ? '▼ ' + -dlt : '= 0'}</span></div></div>`;
   }).join('') + `</div>`;
+  { const hh = H(), c0 = cycleInfo(hh); html += `<button class="card" data-a="wellbeing" style="flex-direction:row;align-items:center;gap:12px;text-align:left;background:#FBF1F4;border-color:#EBC3CD">${ico('heart', 26, '#C2506F')}<span class="col" style="flex:1;gap:2px"><span class="b">Самочувствие</span><span class="small" style="color:var(--ink2)">${c0 && c0.day <= 45 ? 'Цикл: день ' + c0.day + ' по твоей отметке' : 'Отметить начало месячных · история цикла'}</span></span><span class="small b" style="color:var(--blue2)">→</span></button>`; }
   const mk = t.slice(0, 7), w = S.wheel.slice().sort((a, b) => a.month < b.month ? 1 : -1), wc = w.find(x => x.month === mk), wp = w.find(x => x.month < mk);
   if (wc) {
     const sc = scores(wc), ps = wp ? scores(wp) : null;
@@ -1125,9 +1128,9 @@ function cycleInfo(h) {
 }
 function cycleDayOf(h, d) { const st = h.periods.map(p => p.start).filter(s => s <= d).sort(); return st.length ? diffD(st[st.length - 1], d) + 1 : null; }
 function vHealth() {
-  const h = H(), t = today(), ci = cycleInfo(h), td = h.days[t] || {}, cfg = h.cfg;
-  let html = head('Самочувствие', { noPts: true });
-  html += `<div class="card" style="gap:4px;background:var(--bluebg);border-color:var(--line2)"><span class="small"><b>Хранится только на этом телефоне.</b> Эти записи не уходят в Google-таблицу, бота и отчёты. Если удалить иконку — они пропадут, поэтому раз в месяц делай резервную копию.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-a="h-export">Скачать копию</button><label class="btn sm ghost" style="display:inline-flex;align-items:center">Загрузить копию<input type="file" accept=".json,application/json" id="h_import" style="display:none"></label></div></div>`;
+  const h = H(), t = today(), ci = cycleInfo(h), cfg = h.cfg;
+  let html = head('Самочувствие', { back: 'tab-spheres', noPts: true, sub: 'Сферы' });
+  html += `<div class="card" style="gap:4px;background:var(--bluebg);border-color:var(--line2)"><span class="small"><b>Flo — основной трекер.</b> Здесь только начало месячных и история цикла, чтобы «Созвездие» могло бережно подсказать на «Сегодня». Записи хранятся только на этом телефоне и не уходят в таблицу, бота и отчёты.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-a="h-export">Скачать копию</button><label class="btn sm ghost" style="display:inline-flex;align-items:center">Загрузить копию<input type="file" accept=".json,application/json" id="h_import" style="display:none"></label></div></div>`;
   // цикл
   html += `<div class="card"><div class="row sb"><span class="b">Цикл</span>${ci ? `<span class="small mute">день ${ci.day}</span>` : ''}</div>`;
   html += `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" style="background:#C2506F" data-a="h-period" data-v="${t}">Начались месячные</button><input type="date" id="h_pdate" value="${t}" style="width:auto"><button class="btn sm ghost" data-a="h-period-date">Отметить дату</button></div>`;
@@ -1143,19 +1146,25 @@ function vHealth() {
     html += `<div class="cal7">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(x => `<span class="tiny mute" style="padding:0">${x}</span>`).join('')}${Array(lead).fill('<span></span>').join('')}${Array.from({ length: n }, (_, i) => { const d = addD(m0, i); return `<span style="${per.has(d) ? 'background:#F7D9E1;color:#A23A58;font-weight:700' : ''}${d === t ? ';border:1px solid var(--blue)' : ''}">${i + 1}</span>`; }).join('')}</div>`;
     html += `<details><summary class="small" style="color:var(--blue2)">История (${h.periods.length})</summary><div class="col" style="gap:4px;padding-top:6px">${h.periods.slice().sort((a, b) => a.start < b.start ? 1 : -1).map((p, i, arr) => `<div class="row sb small"><span>${dShort(p.start)}${arr[i + 1] ? ' · цикл ' + diffD(arr[i + 1].start, p.start) + ' дн.' : ''}</span><button class="link" style="color:var(--rose)" data-a="h-period-del" data-v="${p.start}">убрать</button></div>`).join('')}</div></details>`;
   } else html += `<span class="small mute">Отметь первый день месячных — появятся календарь и история. Можно отметить и прошлые даты.</span>`;
-  html += `<div class="col" style="gap:6px;padding-top:6px;border-top:1px solid var(--line)"><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="showPhase" ${cfg.showPhase ? 'checked' : ''}>Показывать примерную фазу</label><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="hormonal" ${cfg.hormonal ? 'checked' : ''}>Гормональная контрацепция (фазы не считаются)</label></div></div>`;
-  // сегодня
-  html += `<div class="card"><span class="b">Как ты сегодня</span><div class="field"><span>Энергия</span><div class="chips" id="h_en">${[1, 2, 3, 4, 5].map(v => `<button class="chip ${Number(td.energy) === v ? 'on' : ''}" data-a="pick" data-g="h_en" data-v="${v}">${v}</button>`).join('')}</div></div><div class="field"><span>Настроение</span><div class="chips" id="h_mood">${MOODS.map(v => `<button class="chip ${td.mood === v ? 'on' : ''}" data-a="pick" data-g="h_mood" data-v="${v}">${v}</button>`).join('')}</div></div><div class="field"><span>Симптомы</span><div class="chips">${SYMPT.map(v => `<button class="chip ${(td.symptoms || []).indexOf(v) >= 0 ? 'on' : ''}" data-a="h-sym" data-v="${v}">${v}</button>`).join('')}</div></div><label class="field"><span>Сон, часов</span><input type="number" step="0.5" inputmode="decimal" id="h_sleep" value="${esc(td.sleep || '')}"></label><button class="btn wide" data-a="h-day-save">Сохранить день</button>`;
-  if (ci) { const cd = ci.day, sim = Object.entries(h.days).filter(([d]) => d !== t).filter(([d]) => { const c = cycleDayOf(h, d); return c && Math.abs(c - cd) <= 1; }).map(x => x[1]); if (sim.length) { const en = sim.filter(x => x.energy).map(x => Number(x.energy)), sy = {}; sim.forEach(x => (x.symptoms || []).forEach(s => sy[s] = (sy[s] || 0) + 1)); const tops = Object.entries(sy).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0].toLowerCase()); html += `<span class="small" style="color:var(--lav2);line-height:1.45">В прошлых похожих днях (день цикла ${cd - 1}–${cd + 1}) ты отмечала${en.length ? ' энергию около ' + (en.reduce((a, b) => a + b, 0) / en.length).toFixed(1).replace('.', ',') + ' из 5' : ''}${tops.length ? (en.length ? ' и ' : ' ') + tops.join(', ') : ''}.</span>`; } }
-  html += `</div>`;
-  // спорт
-  const wk0 = addD(t, -((parseD(t).getDay() + 6) % 7)), wkL = h.workouts.filter(w => w.date >= wk0 && w.date <= t), lastW = h.workouts.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0];
-  html += `<div class="card"><div class="row sb"><span class="b">Тренировки</span><span class="small mute">эта неделя: ${wkL.length} · ${hm(wkL.reduce((s, w) => s + (Number(w.min) || 0), 0))}</span></div><div class="chips" id="h_wt">${['Йога', 'Зал', 'Пилатес', 'Бег', 'Танцы', 'Прогулка', 'Другое'].map((v, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-a="pick" data-g="h_wt" data-v="${v}">${v}</button>`).join('')}</div><div class="grid2"><label class="field"><span>Минут</span><input type="number" inputmode="numeric" id="h_wmin" value="60"></label><label class="field"><span>Дата</span><input type="date" id="h_wdate" value="${t}"></label></div><button class="btn sm" style="align-self:flex-start" data-a="h-workout">+ Тренировка</button>${h.workouts.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5).map(w => `<div class="row sb small"><span>${dShort(w.date)} · ${esc(w.type)} · ${w.min} мин</span><button class="link" style="color:var(--rose)" data-a="h-w-del" data-v="${w.id}">убрать</button></div>`).join('')}<span class="tiny mute">Источник: вручную${lastW ? ' · последняя запись ' + dShort(lastW.date) : ''}. Garmin → Apple Health веб-приложение читать не умеет.</span></div>`;
-  // питание
-  const f = h.food[t] || {}, has = f.kcal || f.p || f.f || f.c;
-  html += `<div class="card"><div class="row sb"><span class="b">Питание за день</span><span class="small mute">${has ? (f.kcal || '—') + ' ккал' : 'Нет данных'}</span></div><div class="grid2"><label class="field"><span>Калории</span><input type="number" inputmode="numeric" id="h_kcal" value="${esc(f.kcal || '')}"></label><label class="field"><span>Белки, г</span><input type="number" inputmode="numeric" id="h_p" value="${esc(f.p || '')}"></label><label class="field"><span>Жиры, г</span><input type="number" inputmode="numeric" id="h_f" value="${esc(f.f || '')}"></label><label class="field"><span>Углеводы, г</span><input type="number" inputmode="numeric" id="h_c" value="${esc(f.c || '')}"></label></div><button class="btn sm" style="align-self:flex-start" data-a="h-food">Сохранить итог дня</button><span class="tiny mute">YAZIO остаётся главным дневником — сюда только итог суток из него. Пусто — значит «нет данных», не ноль.</span></div>`;
-  html += `<div class="card" style="gap:6px"><span class="b">Про Apple Health, Flo и Garmin</span><span class="small" style="color:var(--ink2);line-height:1.5">«Созвездие» — веб-приложение, а браузер не может читать Apple Health. Поэтому сейчас всё вводится вручную. Автоматические шаги, сон и питание возможны только в нативном iOS-приложении с отдельным разрешением на каждую категорию. Flo не передаёт отмеченные месячные в Apple Health.</span><button class="btn sm ghost" style="align-self:flex-start;color:var(--rose);border-color:#EBC3CD" data-a="h-wipe">Удалить все данные самочувствия с телефона</button></div>`;
+  html += `<div class="col" style="gap:6px;padding-top:6px;border-top:1px solid var(--line)"><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="showPhase" ${cfg.showPhase ? 'checked' : ''}>Показывать примерную фазу</label><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="hormonal" ${cfg.hormonal ? 'checked' : ''}>Гормональная контрацепция (фазы не считаются)</label><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="todayHint" ${cfg.todayHint !== false ? 'checked' : ''}>Бережная подсказка на «Сегодня»</label></div></div>`;
+  const old = Object.keys(h.days).length + h.workouts.length + Object.keys(h.food).length;
+  if (old) html += `<span class="tiny mute" style="padding:0 4px">Ранее внесённые на телефоне симптомы, тренировки и питание (${old}) не удалены: они сохранены и входят в «Скачать копию», просто больше не показываются.</span>`;
+  html += `<button class="btn sm ghost" style="align-self:flex-start;color:var(--rose);border-color:#EBC3CD" data-a="h-wipe">Удалить все данные самочувствия с телефона</button>`;
   return html;
+}
+/* бережная подсказка по циклу на «Сегодня»: только по своим отметкам, без прогнозов настроения */
+function cycleHint() {
+  const h = H(); if (h.cfg.todayHint === false) return '';
+  const ci = cycleInfo(h); if (!ci || ci.day > 45) return '';
+  const t = today(), cd = ci.day;
+  const cks = S.checkins.filter(c => c.date && c.date < ci.last).filter(c => { const d = cycleDayOf(h, c.date); return d && d <= 45 && Math.abs(d - cd) <= 1; });
+  const avg = k => { const v = cks.map(c => Number(c[k])).filter(n => n > 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1).replace('.0', '').replace('.', ',') : null; };
+  const en = avg('energy'), sl = avg('sleep');
+  let txt = '';
+  if (cks.length && (en || sl)) txt = `В похожие дни прошлых циклов ты сама отмечала ${en ? 'энергию около ' + en + '/10' : ''}${en && sl ? ' и ' : ''}${sl ? 'сон около ' + sl + '/10' : ''}. Это не прогноз — просто твои же отметки.`;
+  else if (cd <= 5) txt = 'Если чувствуешь, что сил меньше, — можно оставить одно главное дело и не добирать остальное.';
+  else return '';
+  return `<div class="card" style="gap:4px;background:#FBF1F4;border-color:#EBC3CD"><div class="row sb"><span class="label" style="color:#A23A58">Бережно · день цикла ${cd}</span><button class="link tiny" style="color:var(--mute)" data-a="cyc-hide">скрыть</button></div><span class="small" style="line-height:1.45">${txt}</span><span class="tiny mute">По твоей отметке от ${dShort(ci.last)} · только на этом телефоне</span></div>`;
 }
 
 /* ================= экран: Лавка ================= */
@@ -1376,7 +1385,7 @@ document.addEventListener('click', e => {
   const t = today();
   switch (a) {
     case 'tab': go(v); break;
-    case 'tab-today': go('today'); break; case 'tab-projects': go('projects'); break; case 'tab-growth': go('growth'); break;
+    case 'tab-today': go('today'); break; case 'tab-projects': go('projects'); break; case 'tab-growth': go('growth'); break; case 'tab-spheres': go('spheres'); break; case 'wellbeing': go('spheres', 'health'); break; case 'cyc-hide': { const h = H(); h.cfg.todayHint = false; saveH(h); toast('Подсказку можно вернуть в «Сферы» → «Самочувствие»'); render(); break; }
     case 'shop': go(ui.tab, 'shop'); break; case 'astro': go(ui.tab, 'astro'); break; case 'points': go('projects', 'points'); break; case 'team': go('projects', 'team'); break; case 'settings': go(ui.tab, 'settings'); break;
     case 'project': go('projects', 'project:' + v); break;
     case 'per': ui.per = Number(v); LS.set('sz_ui', { tab: ui.tab, per: ui.per }); render(); break;

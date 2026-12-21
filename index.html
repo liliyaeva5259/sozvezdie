@@ -441,7 +441,7 @@ function render() {
   const v = ui.sub || ui.tab;
   const R = { today: vToday, spheres: vSpheres, projects: vProjects, money: vMoney, growth: vGrowth, astro: vAstro, shop: vShop, points: vPoints, team: vTeam, settings: vSettings, project: vProject2, goals: vGoals2, health: vHealth };
   $('#app').innerHTML = (R[v.split(':')[0]] || vToday)(v.split(':')[1]);
-  const fab = { today: 'task', projects: 'task', project: 'task', points: 'cp', team: 'team', money: 'money', shop: 'reward', goals: 'goal' }[v.split(':')[0]];
+  const fab = { today: 'quick', projects: 'quick', project: 'quick', points: 'cp', team: 'team', money: 'money', shop: 'reward', goals: 'goal' }[v.split(':')[0]];
   let f = $('.fab'); if (f) f.remove();
   if (fab) { f = document.createElement('button'); f.className = 'fab'; f.textContent = '+'; f.setAttribute('aria-label', 'Добавить'); f.dataset.a = 'new'; f.dataset.v = fab; document.body.appendChild(f); }
 }
@@ -451,7 +451,7 @@ function taskRow(t, opt) {
   const p = projOf(t.project), sp = SPHM[t.sphere], d = truthy(t.done), t0 = today();
   const late = !d && t.date && t.date < t0;
   const meta = [opt && opt.status && !d ? '<span style="color:var(--blue2)">' + STM[stOf(t)] + '</span>' : (!d && stOf(t) !== 'next' ? '<span style="color:var(--blue2)">' + STM[stOf(t)] + '</span>' : ''), t.owner ? 'отв.: ' + esc(t.owner) : '', opt && opt.noProj ? '' : (p ? esc(p.name) : ''), sp ? sp.name : '', t.factMin ? 'факт ' + t.factMin + ' мин' : t.minutes ? '≈' + t.minutes + ' мин' : '', truthy(t.money) ? '₽' : '', t.to ? 'обещала: ' + esc(t.to) : '', late ? '<span style="color:var(--rose)">' + inDays(diffD(t0, t.date)) + '</span>' : (opt && opt.showDate && t.date ? dShort(t.date) : ''), t.goal && S.goals.find(g => g.id === t.goal) ? '→ мечта' : '', d ? '' : astroBadge(t)].filter(Boolean).join(' · ');
-  return `<div class="task ${d ? 'done' : ''}"><button class="chk ${d ? 'on' : ''}" data-a="toggle" data-v="${t.id}" aria-label="${d ? 'Вернуть' : 'Выполнено'}">${d ? '✓' : ''}</button><button class="t" data-a="edit-task" data-v="${t.id}" style="background:none;border:none;text-align:left;padding:0"><span class="tt" style="font-size:15px">${esc(t.title)}</span><span class="tiny mute">${meta}</span></button>${opt && opt.status && !d ? `<button class="chip" style="padding:5px 9px;font-size:12px" data-a="st-next" data-v="${t.id}">${STM[stOf(t)]} ›</button>` : `<span class="xp">+${d ? (t.xpGot || taskXp(t)) : taskXp(t)} ✦</span>`}</div>`;
+  return `<div class="task ${d ? 'done' : ''}"><button class="chk ${d ? 'on' : ''}" data-a="toggle" data-v="${t.id}" aria-label="${d ? 'Вернуть' : 'Выполнено'}">${d ? '✓' : ''}</button><span class="col" style="flex:1;min-width:0;gap:0"><button class="t" data-a="edit-task" data-v="${t.id}" style="background:none;border:none;text-align:left;padding:0"><span class="tt" style="font-size:15px">${esc(t.title)}</span><span class="tiny mute">${meta}</span></button>${opt && opt.ctl && !d ? `<span class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="chip ${pinned(t) ? 'on' : ''}" style="padding:4px 10px;font-size:12px" data-a="pin-toggle" data-v="${t.id}">${pinned(t) ? '★ В фокусе' : '☆ В фокус'}</button><button class="chip" style="padding:4px 10px;font-size:12px" data-a="st-next" data-v="${t.id}">${STM[stOf(t)]} ›</button></span>` : ''}</span>${opt && opt.status && !d ? `<button class="chip" style="padding:5px 9px;font-size:12px" data-a="st-next" data-v="${t.id}">${STM[stOf(t)]} ›</button>` : `<span class="xp">+${d ? (t.xpGot || taskXp(t)) : taskXp(t)} ✦</span>`}</div>`;
 }
 function vToday() {
   const t = today(), p = points(), ci = S.checkins.find(c => c.date === t), sk = sky(t), adv = dayAdvice(sk), hg = hungry(), sr = streak();
@@ -558,7 +558,7 @@ function vProjects() {
     if (projKind(p) === 'personal' && !shownPersonal) { shownPersonal = true; html += `<div class="grp" style="color:#4E8558"><span>ЛИЧНОЕ</span><span></span></div>`; }
     const all = S.tasks.filter(x => x.project === p.id), dn = all.filter(x => truthy(x.done)).length;
     const next = all.filter(x => !truthy(x.done)).sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1)[0];
-    html += `<button class="card" data-a="project" data-v="${p.id}" style="text-align:left"><div class="row" style="gap:12px"><span style="width:40px;height:40px;border-radius:12px;background:${p.color}22;color:${p.color};display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(p.name.replace(/[«»]/g, '').slice(0, 1))}</span><span class="col" style="flex:1;gap:2px"><span class="b" style="font-size:16px">${esc(p.name)}</span><span class="tiny mute">${esc(p.about || '')}</span></span><span class="small" style="color:var(--ink2)">${dn}/${all.length}</span></div><div class="bar" style="height:5px"><i style="width:${all.length ? dn / all.length * 100 : 0}%;background:${p.color}"></i></div>${p.goal ? `<span class="small" style="color:${p.color};font-weight:600">Цель: ${esc(p.goal)}</span>` : ''}<span class="small" style="color:var(--ink2)">${next ? 'Дальше: ' + esc(next.title) : 'Открытых задач нет'}</span></button>`;
+    html += `<button class="card" data-a="project" data-v="${p.id}" style="text-align:left"><div class="row" style="gap:12px"><span style="width:40px;height:40px;border-radius:12px;background:${p.color}22;color:${p.color};display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(p.name.replace(/[«»]/g, '').slice(0, 1))}</span><span class="col" style="flex:1;gap:2px"><span class="b" style="font-size:16px">${esc(p.name)}</span><span class="tiny mute">${esc(p.about || '')}</span></span><span class="small" style="color:var(--ink2)">${dn}/${all.length}</span></div><div class="bar" style="height:5px"><i style="width:${all.length ? dn / all.length * 100 : 0}%;background:${p.color}"></i></div>${p.goal ? `<span class="small" style="color:${p.color};font-weight:600">Цель: ${esc(p.goal)}</span>` : ''}<span class="small" style="color:var(--ink2)">${next ? 'Дальше: ' + esc(next.title) : 'Открытых задач нет'}</span>${(() => { const wk7 = addD(today(), -6), fm = all.filter(x => truthy(x.done) && (x.doneAt || '').slice(0, 10) >= wk7).reduce((s2, x) => s2 + (Number(x.factMin) || 0), 0); return `<span class="row" style="gap:6px;flex-wrap:wrap"><span class="chip" style="padding:3px 9px;font-size:12px">${all.length - dn} открыто</span><span class="chip" style="padding:3px 9px;font-size:12px">${dn} готово</span><span class="chip" style="padding:3px 9px;font-size:12px">⏱ ${fm ? hm(fm) : '0 мин'} · 7 дн</span></span>`; })()}</button>`;
   });
   const prom = S.tasks.filter(x => x.to && !truthy(x.done));
   if (prom.length) html += `<div class="card" style="gap:0;padding:4px 16px"><div class="grp" style="color:var(--lav2)"><span>МОИ ОБЕЩАНИЯ</span><span class="mute" style="font-weight:500">${prom.length}</span></div>${prom.map(x => taskRow(x, { showDate: true })).join('')}</div>`;
@@ -973,8 +973,8 @@ function workBlock() {
   const sec = (title, list, color, extra) => `<div class="grp" style="color:${color || 'var(--ink2)'}"><span>${title}</span><span class="mute" style="font-weight:500">${list.length}</span></div>${list.length ? list.map(x => taskRow(x, extra)).join('') : `<div class="tiny mute" style="padding:4px 0 8px">пусто</div>`}`;
   let h = `<div class="row sb" style="margin-top:4px"><h2>Работа</h2><span class="small mute">сделано сегодня ${doneToday.length}</span></div>`;
   h += quickBar();
-  h += `<div class="card" style="padding:4px 16px;gap:0;border-color:var(--blue)">${sec('ЗАКРЕПЛЕНО · ДО 3', pin, 'var(--blue2)')}</div>`;
-  h += `<div class="card" style="padding:4px 16px;gap:0">${sec('НА СЕГОДНЯ И ПРОСРОЧЕННОЕ', now)}<div class="sep"></div>${sec('ВХОДЯЩИЕ · БЕЗ ДАТЫ', inbox, 'var(--lav2)')}<div class="sep"></div>${sec('БЛИЖАЙШИЕ СРОКИ · 7 ДНЕЙ', soon, 'var(--jade2)', { showDate: true })}${doneToday.length ? '<div class="sep"></div>' + sec('СДЕЛАНО СЕГОДНЯ', doneToday, 'var(--mute)') : ''}</div>`;
+  h += `<div class="card" style="padding:4px 16px;gap:0;border-color:var(--blue)">${sec('ФОКУС · ' + pin.length + ' ИЗ 3', pin, 'var(--blue2)', { ctl: 1 })}${pin.length ? '' : '<div class="tiny mute" style="padding:0 0 10px">Нажми «☆ В фокус» у задачи ниже — выбери до трёх главных.</div>'}</div>`;
+  h += `<div class="card" style="padding:4px 16px;gap:0">${sec('НА СЕГОДНЯ И ПРОСРОЧЕННОЕ', now, '', { ctl: 1 })}<div class="sep"></div>${sec('ВХОДЯЩИЕ · БЕЗ ДАТЫ', inbox, 'var(--lav2)', { ctl: 1 })}<div class="sep"></div>${sec('БЛИЖАЙШИЕ СРОКИ · 7 ДНЕЙ', soon, 'var(--jade2)', { showDate: true, ctl: 1 })}${doneToday.length ? '<div class="sep"></div>' + sec('СДЕЛАНО СЕГОДНЯ', doneToday, 'var(--mute)') : ''}</div>`;
   h += `<button class="btn ghost wide" data-a="tab-projects">Все рабочие задачи по проектам →</button>`;
   return h;
 }
@@ -1244,6 +1244,11 @@ function updAstro() {
 }
 function procrast(t) { return `<div class="card" style="background:var(--rosebg);border-color:#EBC3CD;gap:8px"><span class="label" style="color:var(--rose)">Переносится уже ${t.moves} раз</span><span class="small">Что мешает?</span><div class="chips"><button class="chip" data-a="why" data-v="${t.id}|split">Неясно, с чего начать</button><button class="chip" data-a="why" data-v="${t.id}|fear">Страшно</button><button class="chip" data-a="why" data-v="${t.id}|deleg">Это не моя задача</button><button class="chip" data-a="why" data-v="${t.id}|drop">Уже не нужно</button></div></div>`; }
 function pickVal(g) { const el = document.querySelector('#' + g + ' .chip.on'); return el ? el.dataset.v : ''; }
+function formTime() {
+  const projs = S.projects.filter(p => truthy(p.active) || p.active === undefined).sort((a, b) => (projKind(a) === 'personal') - (projKind(b) === 'personal') || (a.order || 99) - (b.order || 99));
+  const cur = ui.sub && ui.sub.startsWith('project:') ? ui.sub.split(':')[1] : (projs.find(p => projKind(p) !== 'personal') || projs[0] || {}).id;
+  openSheet(`${sheetHead('Время по проекту')}<div class="field"><span>Проект</span><div class="chips" id="tm_p" style="flex-wrap:wrap">${projs.map(p => `<button class="chip ${p.id === cur ? 'on' : ''}" data-a="pick" data-g="tm_p" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div></div><div class="field"><span>Сколько</span><div class="chips" id="tm_m">${[15, 30, 60, 90, 120].map((m, i) => `<button class="chip ${i === 2 ? 'on' : ''}" data-a="pick" data-g="tm_m" data-v="${m}">${hm(m)}</button>`).join('')}</div></div><div class="grid2"><label class="field"><span>Или минут</span><input type="number" inputmode="numeric" id="tm_min" placeholder="напр. 40"></label><label class="field"><span>Дата</span><input type="date" id="tm_date" value="${today()}"></label></div><label class="field"><span>Что делала (необязательно)</span><input type="text" id="tm_note" placeholder="Например: разбор показателей"></label><button class="btn wide" data-a="save-time">Записать время</button><span class="tiny mute">Запишется как сделанное дело с фактом минут и попадёт в сводку проекта.</span>`);
+}
 function saveTask(id) {
   const t = Object.assign({}, window._editTask || S.tasks.find(x => x.id === id));
   t.title = val('f_title'); if (!t.title) { toast('Напиши, что сделать'); return; }
@@ -1392,6 +1397,7 @@ document.addEventListener('click', e => {
     case 'close': closeSheet(); break;
     case 'pick': { document.querySelectorAll('#' + el.dataset.g + ' .chip').forEach(c => c.classList.toggle('on', c === el)); if (el.dataset.g === 'f_when') { $('#f_date').style.display = v === 'date' ? 'block' : 'none'; updAstro(); } if (el.dataset.g === 'c_type') ['month', 'week', 'every', 'once'].forEach(k => $('#c_rule_' + k).style.display = k === v ? 'block' : 'none'); break; }
     case 'new': {
+      if (v === 'quick') openSheet(`${sheetHead('Добавить')}<div class="col" style="gap:10px"><button class="btn wide" data-a="q-task">+ Задача</button><button class="btn wide soft" data-a="quick-time">+ Время по проекту</button><button class="btn wide ghost" data-a="q-money">+ Деньги</button></div>`);
       if (v === 'task') formTask(null, { sphere: el.dataset.sphere });
       if (v === 'cp') formCp(null, el.dataset.person);
       if (v === 'team') formTeam();
@@ -1402,6 +1408,12 @@ document.addEventListener('click', e => {
       break;
     }
     case 'toggle': toggleTask(v); break;
+    case 'pin-toggle': { const x = S.tasks.find(y => y.id === v); if (!x) break; const on = pinned(x); if (!on && S.tasks.filter(y => isWork(y) && !truthy(y.done) && pinned(y)).length >= 3) { toast('В фокусе уже 3 — сначала сними одну'); break; } put('tasks', Object.assign({}, x, { pin: !on, focus: on ? false : x.focus })); render(); break; }
+    case 'quick-time': formTime(); break;
+    case 'q-task': closeSheet(); formTask(null); break;
+    case 'q-money': openSheet(`${sheetHead('Деньги')}<label class="field"><span>Напиши или надиктуй</span><input type="text" id="mq_text" placeholder="Кофе 45к вчера" enterkeyhint="done"></label><button class="btn wide" data-a="money-parse">Разобрать в черновик</button><button class="btn wide ghost" data-a="q-money-hand">Заполнить вручную</button><span class="tiny mute">Ничего не запишется, пока не проверишь черновик и не сохранишь.</span>`, () => setTimeout(() => { const i = $('#mq_text'); if (i) i.focus(); }, 50)); break;
+    case 'q-money-hand': closeSheet(); formMoney(); break;
+    case 'save-time': { const m = Number(val('tm_min')) || Number(pickVal('tm_m')); if (!m) { toast('Сколько минут?'); break; } const pid = pickVal('tm_p') || 'p_me', pr = projOf(pid), d = val('tm_date') || today(); put('tasks', { id: uid('t'), title: val('tm_note') || 'Работа над проектом', project: pid, sphere: pr ? pr.sphere : 'work', date: d, minutes: m, factMin: m, done: true, doneAt: d + localNow().slice(10), status: 'done', xpGot: 0, created: new Date().toISOString() }); closeSheet(); toast('Записала ' + hm(m) + (pr ? ' · ' + pr.name : '')); break; }
     case 'edit-task': formTask(S.tasks.find(x => x.id === v)); break;
     case 'save-task': saveTask(v); break;
     case 'del-task': if (confirm('Удалить задачу?')) { del('tasks', v); closeSheet(); } break;

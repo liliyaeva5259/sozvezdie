@@ -16,18 +16,18 @@ const EVENING_HOUR = 21;    // «закрой день»
 const P = PropertiesService.getScriptProperties();
 
 const SHEETS = {
-  tasks:    { name: 'Задачи', cols: ['id', 'title', 'project', 'sphere', 'date', 'minutes', 'money', 'focus', 'to', 'done', 'doneAt', 'xpGot', 'moves', 'created', 'goal'],
-              titles: ['id', 'Задача', 'Проект', 'Сфера', 'Дата', 'Минут', 'Денежная', 'Фокус', 'Обещала кому', 'Сделано', 'Когда сделано', '✦', 'Переносов', 'Создано', 'Мечта'] },
-  projects: { name: 'Проекты', cols: ['id', 'name', 'about', 'goal', 'sphere', 'color', 'active', 'order'],
-              titles: ['id', 'Проект', 'Описание', 'Цель', 'Сфера', 'Цвет', 'Активный', 'Порядок'] },
+  tasks:    { name: 'Задачи', cols: ['id', 'title', 'project', 'sphere', 'date', 'minutes', 'money', 'focus', 'to', 'done', 'doneAt', 'xpGot', 'moves', 'created', 'goal', 'status', 'pin', 'owner', 'factMin'],
+              titles: ['id', 'Задача', 'Проект', 'Сфера', 'Дата', 'Минут', 'Денежная', 'Фокус', 'Обещала кому', 'Сделано', 'Когда сделано', '✦', 'Переносов', 'Создано', 'Мечта', 'Статус', 'Закреплено', 'Ответственный', 'Факт, мин'] },
+  projects: { name: 'Проекты', cols: ['id', 'name', 'about', 'goal', 'sphere', 'color', 'active', 'order', 'kind', 'weekFocus'],
+              titles: ['id', 'Проект', 'Описание', 'Цель', 'Сфера', 'Цвет', 'Активный', 'Порядок', 'Работа/личное', 'Фокус недели'] },
   cps:      { name: 'Контрольные точки', cols: ['id', 'title', 'project', 'sphere', 'rule', 'remind', 'minutes', 'person', 'checklist', 'active', 'created'],
               titles: ['id', 'Что', 'Проект', 'Сфера', 'Правило', 'Напомнить за, дн', 'Минут', 'Кто отвечает', 'Чек-лист', 'Активна', 'Создано'] },
   cpdone:   { name: 'Отметки точек', cols: ['id', 'cp', 'date', 'checks', 'done', 'doneAt', 'xp'],
               titles: ['id', 'Точка', 'Дата точки', 'Чек-лист', 'Сделано', 'Когда сделано', '✦'] },
   team:     { name: 'Команда', cols: ['id', 'person', 'title', 'project', 'due', 'status', 'doneAt', 'note', 'created'],
               titles: ['id', 'Кто', 'Поручение', 'Проект', 'Срок', 'Статус', 'Когда сделано', 'Заметка', 'Создано'] },
-  money:    { name: 'Деньги', cols: ['id', 'date', 'kind', 'amount', 'project', 'note', 'goal'],
-              titles: ['id', 'Дата', 'in доход / out расход / save отложила / take взяла', 'Сумма', 'Проект', 'Заметка', 'Мечта'] },
+  money:    { name: 'Деньги', cols: ['id', 'date', 'kind', 'amount', 'project', 'note', 'goal', 'currency', 'category'],
+              titles: ['id', 'Дата', 'in доход / out расход / save отложила / take взяла', 'Сумма', 'Проект', 'Заметка', 'Мечта', 'Валюта', 'Категория'] },
   checkins: { name: 'Самочувствие', cols: ['id', 'date', 'energy', 'mood', 'sleep', 'social', 'note'],
               titles: ['id', 'Дата', 'Энергия', 'Настроение', 'Сон', 'Общение', 'Заметка'] },
   closes:   { name: 'Закрытие дня', cols: ['id', 'date', 'did', 'learned', 'next'],
@@ -42,11 +42,12 @@ const SHEETS = {
   rewards:  { name: 'Награды', cols: ['id', 'title', 'cost', 'big', 'shield'], titles: ['id', 'Награда', 'Цена ✦', 'Копилка', 'Щит'] },
   redeems:  { name: 'Потрачено', cols: ['id', 'date', 'reward', 'title', 'cost'], titles: ['id', 'Дата', 'Награда id', 'Награда', '✦'] },
   wheel:    { name: 'Колесо баланса', cols: ['id', 'month', 'date', 'scores'], titles: ['id', 'Месяц', 'Дата', 'Оценки'] },
-  goals:    { name: 'Мечты и цели', cols: ['id', 'title', 'why', 'sphere', 'horizon', 'kind', 'target', 'steps', 'status', 'created', 'doneAt'],
-              titles: ['id', 'Мечта', 'Зачем', 'Сфера', 'Срок', 'Мечта/цель', 'Нужна сумма', 'Шаги', 'Статус', 'Создано', 'Сбылось'] },
+  goals:    { name: 'Мечты и цели', cols: ['id', 'title', 'why', 'sphere', 'horizon', 'kind', 'target', 'steps', 'status', 'created', 'doneAt', 'parent', 'hz'],
+              titles: ['id', 'Мечта', 'Зачем', 'Сфера', 'Срок', 'Мечта/цель', 'Нужна сумма', 'Шаги', 'Статус', 'Создано', 'Сбылось', 'К мечте', 'Горизонт'] },
+  reviews:  { name: 'Обзоры месяца', cols: ['id', 'month', 'goal', 'state', 'note', 'date'], titles: ['id', 'Месяц', 'Мечта/цель', 'Как', 'Заметка', 'Дата'] },
   settings: { name: 'Настройки', cols: ['key', 'value'], titles: ['Ключ', 'Значение'] },
 };
-const NUM = ['minutes', 'xpGot', 'moves', 'remind', 'xp', 'amount', 'energy', 'mood', 'sleep', 'social', 'cost', 'order', 'sign', 'target'];
+const NUM = ['minutes', 'xpGot', 'moves', 'remind', 'xp', 'amount', 'energy', 'mood', 'sleep', 'social', 'cost', 'order', 'sign', 'target', 'factMin'];
 const SPH_RU = { body: 'Тело', beauty: 'Красота', finance: 'Финансы', work: 'Дело', love: 'Любовь', family: 'Близкие', growth: 'Рост', rest: 'Отдых', soul: 'Душа' };
 
 /* ================= настройка ================= */

@@ -49,7 +49,7 @@ h2{margin:0;font-family:var(--serif);font-weight:600;font-size:20px}
 .empty{color:var(--mute);font-size:14px;text-align:center;padding:10px 0}
 .icon-btn{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);z-index:5}
-nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:62px;padding:6px 0;font-size:11px;color:var(--mute)}
+nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;min-width:0;padding:6px 0;font-size:10px;color:var(--mute);white-space:nowrap}
 nav button.on{color:var(--blue2);font-weight:700}
 .fab{position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(env(safe-area-inset-bottom) + 84px);width:56px;height:56px;border-radius:18px;background:var(--blue);color:#fff;border:none;font-size:28px;box-shadow:0 8px 24px rgba(74,111,224,.35);z-index:6}
 #ov{position:fixed;inset:0;background:rgba(31,42,68,.35);display:none;z-index:10;align-items:flex-end;justify-content:center}
@@ -122,7 +122,7 @@ const DEF = {
   ],
   settings: { name: 'Лилия', birth_date: '1991-01-14', birth_time: '18:45', birth_place: 'Нефтекамск', birth_lat: '56.09', birth_lon: '54.25', birth_tz: '5', money_goal: '', savings: '', letter: '', letter_date: '', cycle_start: '' },
 };
-const COLS = ['tasks', 'projects', 'cps', 'cpdone', 'team', 'money', 'checkins', 'closes', 'fears', 'thoughts', 'wins', 'blocks', 'people', 'rewards', 'redeems', 'wheel', 'goals'];
+const COLS = ['tasks', 'projects', 'cps', 'cpdone', 'team', 'money', 'checkins', 'closes', 'fears', 'thoughts', 'wins', 'blocks', 'people', 'rewards', 'redeems', 'wheel', 'goals', 'reviews'];
 const BLOCK_TAGS = ['Перфекционизм', 'Беру всё на себя', 'Откладываю отдых', 'Страх отказа', 'Не прошу помощи', 'Распыляюсь'];
 
 /* ================= утилиты ================= */
@@ -154,6 +154,8 @@ const I = {
   sprout: '<path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
 const ico = (n, s, c) => `<svg width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="${c || 'currentColor'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -429,14 +431,14 @@ function head(title, opts) {
   return `<div class="row sb"><div class="row" style="gap:12px">${opts.back ? `<button class="icon-btn" data-a="${opts.back}" aria-label="Назад">${ico('back', 20)}</button>` : ''}<div class="col" style="gap:3px">${opts.sub ? `<span class="small mute">${opts.sub}</span>` : ''}<h1>${title}</h1></div></div>${opts.noPts ? '' : `<button class="pill" data-a="shop">✦ ${money(p.bal)}</button>`}</div>`;
 }
 function renderNav() {
-  const T = [['today', 'sun', 'Сегодня'], ['spheres', 'star', 'Сферы'], ['projects', 'folder', 'Проекты'], ['money', 'coin', 'Деньги'], ['growth', 'sprout', 'Рост']];
+  const T = [['today', 'sun', 'Сегодня'], ['projects', 'folder', 'Проекты'], ['goals', 'target', 'Цели'], ['money', 'coin', 'Деньги'], ['health', 'heart', 'Здоровье'], ['growth', 'sprout', 'Рост'], ['spheres', 'star', 'Сферы']];
   $('#nav').innerHTML = T.map(t => `<button class="${ui.tab === t[0] && !ui.sub ? 'on' : ''}" data-a="tab" data-v="${t[0]}">${ico(t[1])}${t[2]}</button>`).join('');
 }
 function render() {
   renderNav();
   if (!CFG) { $('#app').innerHTML = vConnect(); const f0 = $('.fab'); if (f0) f0.remove(); return; }
   const v = ui.sub || ui.tab;
-  const R = { today: vToday, spheres: vSpheres, projects: vProjects, money: vMoney, growth: vGrowth, astro: vAstro, shop: vShop, points: vPoints, team: vTeam, settings: vSettings, project: vProject, goals: vGoals };
+  const R = { today: vToday, spheres: vSpheres, projects: vProjects, money: vMoney, growth: vGrowth, astro: vAstro, shop: vShop, points: vPoints, team: vTeam, settings: vSettings, project: vProject2, goals: vGoals2, health: vHealth };
   $('#app').innerHTML = (R[v.split(':')[0]] || vToday)(v.split(':')[1]);
   const fab = { today: 'task', projects: 'task', project: 'task', points: 'cp', team: 'team', money: 'money', shop: 'reward', goals: 'goal' }[v.split(':')[0]];
   let f = $('.fab'); if (f) f.remove();
@@ -447,8 +449,8 @@ function render() {
 function taskRow(t, opt) {
   const p = projOf(t.project), sp = SPHM[t.sphere], d = truthy(t.done), t0 = today();
   const late = !d && t.date && t.date < t0;
-  const meta = [opt && opt.noProj ? '' : (p ? esc(p.name) : ''), sp ? sp.name : '', t.minutes ? t.minutes + ' мин' : '', truthy(t.money) ? '₽' : '', t.to ? 'обещала: ' + esc(t.to) : '', late ? '<span style="color:var(--rose)">' + inDays(diffD(t0, t.date)) + '</span>' : (opt && opt.showDate && t.date ? dShort(t.date) : ''), t.goal && S.goals.find(g => g.id === t.goal) ? '→ мечта' : '', d ? '' : astroBadge(t)].filter(Boolean).join(' · ');
-  return `<div class="task ${d ? 'done' : ''}"><button class="chk ${d ? 'on' : ''}" data-a="toggle" data-v="${t.id}" aria-label="${d ? 'Вернуть' : 'Выполнено'}">${d ? '✓' : ''}</button><button class="t" data-a="edit-task" data-v="${t.id}" style="background:none;border:none;text-align:left;padding:0"><span class="tt" style="font-size:15px">${esc(t.title)}</span><span class="tiny mute">${meta}</span></button><span class="xp">+${d ? (t.xpGot || taskXp(t)) : taskXp(t)} ✦</span></div>`;
+  const meta = [opt && opt.status && !d ? '<span style="color:var(--blue2)">' + STM[stOf(t)] + '</span>' : (!d && stOf(t) !== 'next' ? '<span style="color:var(--blue2)">' + STM[stOf(t)] + '</span>' : ''), t.owner ? 'отв.: ' + esc(t.owner) : '', opt && opt.noProj ? '' : (p ? esc(p.name) : ''), sp ? sp.name : '', t.factMin ? 'факт ' + t.factMin + ' мин' : t.minutes ? '≈' + t.minutes + ' мин' : '', truthy(t.money) ? '₽' : '', t.to ? 'обещала: ' + esc(t.to) : '', late ? '<span style="color:var(--rose)">' + inDays(diffD(t0, t.date)) + '</span>' : (opt && opt.showDate && t.date ? dShort(t.date) : ''), t.goal && S.goals.find(g => g.id === t.goal) ? '→ мечта' : '', d ? '' : astroBadge(t)].filter(Boolean).join(' · ');
+  return `<div class="task ${d ? 'done' : ''}"><button class="chk ${d ? 'on' : ''}" data-a="toggle" data-v="${t.id}" aria-label="${d ? 'Вернуть' : 'Выполнено'}">${d ? '✓' : ''}</button><button class="t" data-a="edit-task" data-v="${t.id}" style="background:none;border:none;text-align:left;padding:0"><span class="tt" style="font-size:15px">${esc(t.title)}</span><span class="tiny mute">${meta}</span></button>${opt && opt.status && !d ? `<button class="chip" style="padding:5px 9px;font-size:12px" data-a="st-next" data-v="${t.id}">${STM[stOf(t)]} ›</button>` : `<span class="xp">+${d ? (t.xpGot || taskXp(t)) : taskXp(t)} ✦</span>`}</div>`;
 }
 function vToday() {
   const t = today(), p = points(), ci = S.checkins.find(c => c.date === t), sk = sky(t), adv = dayAdvice(sk), hg = hungry(), sr = streak();
@@ -459,6 +461,13 @@ function vToday() {
   let focus = open.find(x => truthy(x.focus) && x.date === t) || open.find(x => truthy(x.money)) || open[0];
   let html = head(`${greet}, ${esc(name)}`, { sub: dLong(t) + ' · <span class="sync"></span>' });
   if (!CFG) html += `<button class="card" data-a="settings" style="text-align:left;background:var(--rosebg);border-color:#EBC3CD;gap:4px"><span class="label" style="color:var(--rose)">Не подключено к таблице</span><span class="small">Изменения с этой иконки не сохраняются в Google-таблицу и не видны боту. Нажми, чтобы подключить.</span></button>`;
+  html += workBlock();
+  // контрольные точки
+  const seen = {}, cps = cpUpcoming(14).filter(o => !o.done && (o.date <= t || diffD(t, o.date) <= Math.max(Number(o.cp.remind) || 0, 3))).filter(o => { if (seen[o.cp.id] && o.date > t) return false; seen[o.cp.id] = 1; return true; }).slice(0, 6);
+  if (cps.length) {
+    html += `<button class="card" data-a="points" style="text-align:left;border-color:#CFE3DD"><div class="row sb"><span class="label" style="color:var(--jade2)">Контрольные точки</span><span class="small b" style="color:var(--blue2)">Все →</span></div>${cps.map(o => { const n = diffD(t, o.date); const p2 = projOf(o.cp.project); return `<div class="row sb" style="font-size:14px"><span>${esc(o.cp.title)}${p2 ? ' · ' + esc(p2.name) : ''}</span><span class="${n < 0 ? 'tag red' : n === 0 ? 'tag blue' : 'small mute'}">${inDays(n)}</span></div>`; }).join('')}</button>`;
+  }
+  html += personalBlock();
   // ты сегодня
   html += `<div class="card"><div class="row sb"><span style="font-family:var(--serif);font-size:19px;font-weight:600">Ты сегодня</span><span class="small mute">Уровень ${p.lvl} · 🔥 ${sr.n} ${plural(sr.n, 'день', 'дня', 'дней')}</span></div><div class="bar"><i style="width:${Math.round(p.cur / p.need * 100)}%"></i></div>`;
   if (ci) {
@@ -474,25 +483,6 @@ function vToday() {
   html += tg ? goalCard(tg, true) : `<button class="card" data-a="goals" style="text-align:left;gap:4px;background:linear-gradient(150deg,#ECE6FB,#fff 70%);border-color:#DCD2F5"><span class="label" style="color:var(--lav2)">Мечты и цели</span><span class="small">Запиши, о чём мечтаешь, — разобьём на шаги и будем идти. →</span></button>`;
   // астро
   html += `<button class="card" data-a="astro" style="flex-direction:row;align-items:center;gap:14px;text-align:left;background:linear-gradient(120deg,#E8EEFB,#fff)">${ico('moon', 34, '#7262C9')}<span class="col" style="gap:3px"><span class="label" style="color:var(--lav)">Астро-день · ${sk.phase}</span><span style="font-size:15px;line-height:1.35">${adv.title.split(':')[1] ? adv.title.split(':')[1].trim().replace(/^./, c => c.toUpperCase()) : adv.title}</span></span></button>`;
-  // фокус
-  if (focus) html += `<div class="focus"><span class="small b" style="color:var(--blue2)">● Фокус дня</span><span style="font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.25">${esc(focus.title)}</span><span class="small" style="color:var(--ink2)">${[projOf(focus.project) && esc(projOf(focus.project).name), SPHM[focus.sphere] && 'сфера ' + SPHM[focus.sphere].name, truthy(focus.money) ? 'денежная ₽' : ''].filter(Boolean).join(' · ')}</span><div class="row"><span class="small" style="color:var(--ink2)">${focus.minutes || 25} мин</span><span class="xp">+${taskXp(focus) * (focus.sphere === hg ? 2 : 1)} ✦</span><button class="btn" style="margin-left:auto" data-a="toggle" data-v="${focus.id}">Готово</button></div></div>`;
-  // контрольные точки
-  const seen = {}, cps = cpUpcoming(14).filter(o => !o.done && (o.date <= t || diffD(t, o.date) <= Math.max(Number(o.cp.remind) || 0, 3))).filter(o => { if (seen[o.cp.id] && o.date > t) return false; seen[o.cp.id] = 1; return true; }).slice(0, 6);
-  if (cps.length) {
-    html += `<button class="card" data-a="points" style="text-align:left;border-color:#CFE3DD"><div class="row sb"><span class="label" style="color:var(--jade2)">Контрольные точки</span><span class="small b" style="color:var(--blue2)">Все →</span></div>${cps.map(o => { const n = diffD(t, o.date); const p2 = projOf(o.cp.project); return `<div class="row sb" style="font-size:14px"><span>${esc(o.cp.title)}${p2 ? ' · ' + esc(p2.name) : ''}</span><span class="${n < 0 ? 'tag red' : n === 0 ? 'tag blue' : 'small mute'}">${inDays(n)}</span></div>`; }).join('')}</button>`;
-  }
-  // задачи по проектам
-  const all = open.concat(doneT);
-  html += `<div class="row sb" style="margin-top:4px"><h2>Задачи</h2><span class="small mute">${doneT.length} из ${all.length}</span></div>`;
-  if (!all.length) html += `<div class="card"><div class="empty">На сегодня задач нет. Нажми «+», чтобы добавить первую.</div></div>`;
-  else {
-    const groups = {}; all.forEach(x => { (groups[x.project || '_'] = groups[x.project || '_'] || []).push(x); });
-    const order = S.projects.slice().sort((a, b) => (a.order || 99) - (b.order || 99)).map(p => p.id).concat(['_']);
-    html += `<div class="card" style="padding:4px 16px;gap:0">` + order.filter(k => groups[k]).map((k, i) => {
-      const p2 = projOf(k), g = groups[k], dn = g.filter(x => truthy(x.done)).length;
-      return (i ? '<div class="sep"></div>' : '') + `<div class="grp" style="color:${p2 ? p2.color : 'var(--mute)'}"><span>${p2 ? esc(p2.name).toUpperCase() : 'БЕЗ ПРОЕКТА'}</span><span class="mute" style="font-weight:500">${dn} из ${g.length}</span></div>` + g.map(x => taskRow(x, { noProj: true })).join('');
-    }).join('') + `</div>`;
-  }
   // закрытие дня
   const cl = S.closes.find(c => c.date === t);
   html += cl ? `<div class="card" style="gap:4px"><span class="label" style="color:var(--lav)">День закрыт ✓</span><span class="small" style="color:var(--ink2)">${esc(cl.learned || cl.did)}</span></div>` : `<button class="btn ghost wide" data-a="close-day">Закрыть день за минуту · +10 ✦</button>`;
@@ -557,7 +547,12 @@ function vProjects() {
   // делегатор
   const deleg = delegateHints();
   if (deleg.length) html += `<div class="card" style="background:var(--bluebg);border-color:var(--line2);gap:6px"><span class="label" style="color:var(--blue2)">Делегатор</span><span class="small">«${esc(deleg[0].title)}» ты сделала уже ${deleg[0].n} раза (≈${Math.round(deleg[0].min / 60 * 10) / 10} ч). Может, передать сотруднику?</span><button class="btn sm" style="align-self:flex-start" data-a="delegate" data-v="${esc(deleg[0].title)}">Передать</button></div>`;
+  html += summaryCard();
+  let shownPersonal = false;
+  projs.sort((a, b) => (projKind(a) === 'personal') - (projKind(b) === 'personal') || (a.order || 99) - (b.order || 99));
+  html += `<div class="grp" style="color:var(--blue2)"><span>РАБОТА</span><span></span></div>`;
   projs.forEach(p => {
+    if (projKind(p) === 'personal' && !shownPersonal) { shownPersonal = true; html += `<div class="grp" style="color:#4E8558"><span>ЛИЧНОЕ</span><span></span></div>`; }
     const all = S.tasks.filter(x => x.project === p.id), dn = all.filter(x => truthy(x.done)).length;
     const next = all.filter(x => !truthy(x.done)).sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1)[0];
     html += `<button class="card" data-a="project" data-v="${p.id}" style="text-align:left"><div class="row" style="gap:12px"><span style="width:40px;height:40px;border-radius:12px;background:${p.color}22;color:${p.color};display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc(p.name.replace(/[«»]/g, '').slice(0, 1))}</span><span class="col" style="flex:1;gap:2px"><span class="b" style="font-size:16px">${esc(p.name)}</span><span class="tiny mute">${esc(p.about || '')}</span></span><span class="small" style="color:var(--ink2)">${dn}/${all.length}</span></div><div class="bar" style="height:5px"><i style="width:${all.length ? dn / all.length * 100 : 0}%;background:${p.color}"></i></div>${p.goal ? `<span class="small" style="color:${p.color};font-weight:600">Цель: ${esc(p.goal)}</span>` : ''}<span class="small" style="color:var(--ink2)">${next ? 'Дальше: ' + esc(next.title) : 'Открытых задач нет'}</span></button>`;
@@ -629,34 +624,27 @@ function vTeam() {
 }
 
 /* ================= экран: Деньги ================= */
+function monthSumRub(mk, kind) { return S.money.filter(m => (m.date || '').slice(0, 7) === mk && m.kind === kind && (!m.currency || m.currency === 'RUB')).reduce((s, m) => s + (Number(m.amount) || 0), 0); }
 function monthSum(mk, kind, proj) { return S.money.filter(m => m.date.slice(0, 7) === mk && m.kind === kind && (!proj || m.project === proj)).reduce((s, m) => s + (Number(m.amount) || 0), 0); }
 function vMoney() {
-  const t = today(), mk = t.slice(0, 7), d = parseD(t);
-  const inc = monthSum(mk, 'in'), exp = monthSum(mk, 'out');
-  const prevMk = ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)).slice(0, 7), pinc = monthSum(prevMk, 'in');
-  const goal = Number(S.settings.money_goal) || 0;
-  const months = []; for (let i = 5; i >= 0; i--) months.push(ymd(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7));
-  const mv = months.map(m => monthSum(m, 'in')), mx = Math.max(1, ...mv);
-  let html = head('Финансы', { sub: MN[d.getMonth()] + ' ' + d.getFullYear() });
-  html += `<div class="card" style="background:linear-gradient(160deg,#E2F0EC,#F7FBFA);border-color:#CFE3DD"><span class="small b" style="color:var(--jade2)">Доход месяца</span><div class="row" style="align-items:baseline"><span style="font-family:var(--serif);font-size:34px;font-weight:600">${money(inc)} ₽</span>${pinc ? `<span class="small b" style="color:${inc >= pinc ? '#4E8558' : 'var(--rose)'}">${inc >= pinc ? '▲' : '▼'} ${Math.abs(Math.round((inc - pinc) / pinc * 100))}%</span>` : ''}</div>`;
-  if (goal) html += `<div class="row sb small" style="color:var(--ink2)"><span>Цель ${money(goal)} ₽</span><span>${Math.round(inc / goal * 100)}%</span></div><div class="bar" style="background:#D3E7E2"><i style="width:${Math.min(100, inc / goal * 100)}%;background:var(--jade)"></i></div>`;
-  else html += `<button class="link" data-a="settings" style="align-self:flex-start">Поставить цель на месяц</button>`;
-  html += `<svg width="100%" height="110" viewBox="0 0 314 110" role="img" aria-label="Доход за полгода">${mv.map((v, i) => { const h = Math.max(4, v / mx * 76); return `<rect x="${4 + i * 54}" y="${90 - h}" width="34" height="${h}" rx="6" fill="${i === 5 ? '#3E8A7D' : '#BFDCD5'}"/>`; }).join('')}<g font-family="Manrope" font-size="11" fill="#5F6A88" text-anchor="middle">${months.map((m, i) => `<text x="${21 + i * 54}" y="106">${MS[Number(m.slice(5)) - 1]}</text>`).join('')}</g></svg></div>`;
-  // отложено
-  const svb = savingsBalance(), svm = monthSum(mk, 'save') - monthSum(mk, 'take'), sgl = Number(S.settings.savings_goal) || 0;
-  const gs = S.goals.map(g => [g, goalSaved(g.id)]).filter(x => x[1]);
-  html += `<div class="card" style="background:linear-gradient(160deg,#ECE6FB,#F8F6FE);border-color:#CFC3F2"><div class="row sb"><span class="small b" style="color:var(--lav2)">Отложено</span><button class="btn sm lav" data-a="new-save">+ Отложить</button></div><div class="row" style="align-items:baseline;gap:10px"><span style="font-family:var(--serif);font-size:30px;font-weight:600">${money(svb)} ₽</span>${svm ? `<span class="small b" style="color:${svm > 0 ? '#4E8558' : 'var(--rose)'}">${svm > 0 ? '+' : '−'}${money(Math.abs(svm))} в этом месяце</span>` : ''}</div>${sgl ? `<div class="row sb small" style="color:var(--ink2)"><span>Цель накоплений ${money(sgl)} ₽</span><span>${Math.round(svb / sgl * 100)}%</span></div><div class="bar" style="background:#DCD2F5"><i style="width:${Math.min(100, svb / sgl * 100)}%;background:var(--lav)"></i></div>` : '<button class="link" data-a="settings" style="align-self:flex-start">Поставить цель накоплений</button>'}${gs.map(([g, v]) => `<div class="row sb small"><span>✦ ${esc(g.title)}</span><span class="b">${money(v)}${Number(g.target) ? ' из ' + money(g.target) : ''} ₽</span></div>`).join('')}<span class="tiny mute">${cushion() || 'Подушка безопасности посчитается, когда появятся расходы.'}</span></div>`;
+  const t = today(), d = parseD(t), mt = moneyTop(), sel = mt.sel, mk = mt.mk;
+  let html = head('Деньги', { sub: 'по валютам раздельно' });
+  html += mt.h;
+  // отложено (по выбранной валюте)
+  const svb = (sel === 'RUB' ? Number(S.settings.savings) || 0 : 0) + S.money.filter(m => curOf(m) === sel).reduce((s2, m) => s2 + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0);
+  const sgl = sel === 'RUB' ? Number(S.settings.savings_goal) || 0 : 0;
+  html += `<div class="card" style="background:linear-gradient(160deg,#ECE6FB,#F8F6FE);border-color:#CFC3F2"><div class="row sb"><span class="small b" style="color:var(--lav2)">Отложено · ${curSign(sel)}</span><button class="btn sm lav" data-a="new-save">+ Отложить</button></div><span style="font-family:var(--serif);font-size:28px;font-weight:600">${money(svb)} ${curSign(sel)}</span>${sgl ? `<div class="row sb small" style="color:var(--ink2)"><span>Цель накоплений ${money(sgl)} ₽</span><span>${Math.round(svb / sgl * 100)}%</span></div><div class="bar" style="background:#DCD2F5"><i style="width:${Math.min(100, svb / sgl * 100)}%;background:var(--lav)"></i></div>` : ''}<span class="tiny mute">${sel === 'RUB' ? (cushion() || 'Подушка посчитается, когда появятся расходы в ₽.') : 'Накопления в каждой валюте считаются отдельно.'}</span></div>`;
   // по проектам
-  const projs = S.projects.slice().sort((a, b) => (a.order || 99) - (b.order || 99)), pv = projs.map(p => monthSum(mk, 'in', p.id)), pmx = Math.max(1, ...pv);
-  html += `<div class="card"><span class="b">Доход по проектам</span>${projs.map((p, i) => pv[i] ? `<div class="row small"><span style="width:118px">${esc(p.name)}</span><div class="bar" style="flex:1;height:8px"><i style="width:${pv[i] / pmx * 100}%;background:${p.color}"></i></div><span style="width:74px;text-align:right">${money(pv[i])}</span></div>` : '').join('') || '<span class="small mute">Добавь первый доход кнопкой «+»</span>'}<div class="row sb small mute" style="padding-top:6px;border-top:1px solid var(--line)"><span>Расходы ${money(exp)} ₽</span></div></div>`;
+  const projs = S.projects.slice().sort((a, b) => (a.order || 99) - (b.order || 99)), pv = projs.map(p => S.money.filter(m => m.kind === 'in' && m.project === p.id && (m.date || '').slice(0, 7) === mk && curOf(m) === sel).reduce((s2, m) => s2 + (Number(m.amount) || 0), 0)), pmx = Math.max(1, ...pv);
+  html += `<div class="card"><span class="b">Доход по проектам · ${curSign(sel)}</span>${projs.map((p, i) => pv[i] ? `<div class="row small"><span style="width:118px">${esc(p.name)}</span><div class="bar" style="flex:1;height:8px"><i style="width:${pv[i] / pmx * 100}%;background:${p.color}"></i></div><span style="width:74px;text-align:right">${money(pv[i])}</span></div>` : '').join('') || '<span class="small mute">Добавь первый доход кнопкой «+»</span>'}<div class="row sb small mute" style="padding-top:6px;border-top:1px solid var(--line)"><span>Расходы ${money(curMonth(mk, sel).out)} ${curSign(sel)}</span></div></div>`;
   // цена часа
   const h30 = addD(t, -29), rows = projs.map(p => {
-    const inc30 = S.money.filter(m => m.kind === 'in' && m.project === p.id && m.date >= h30 && m.date <= t).reduce((s, m) => s + Number(m.amount || 0), 0);
+    const inc30 = S.money.filter(m => m.kind === 'in' && curOf(m) === sel && m.project === p.id && m.date >= h30 && m.date <= t).reduce((s, m) => s + Number(m.amount || 0), 0);
     let mins = doneTasks(h30, t).filter(x => x.project === p.id).reduce((s, x) => s + (Number(x.minutes) || 0), 0);
     mins += cpList(h30, t).filter(o => o.done && o.cp.project === p.id).reduce((s, o) => s + (Number(o.cp.minutes) || 30), 0);
     return { p, inc30, h: mins / 60, rate: mins ? inc30 / (mins / 60) : 0 };
   }).filter(r => r.inc30 && r.h);
-  html += `<div class="card"><div class="row sb"><span class="b">Цена часа · 30 дней</span><span class="tiny mute">доход ÷ часы в задачах</span></div>${rows.length ? rows.sort((a, b) => b.rate - a.rate).map(r => `<div class="row sb small"><span>${esc(r.p.name)} <span class="mute">· ${r.h.toFixed(1)} ч</span></span><span class="b">${money(r.rate)} ₽/ч</span></div>`).join('') + (rows.length > 1 ? `<span class="small" style="color:var(--blue2)">Самый дорогой час — «${esc(rows[0].p.name)}». Задачи дешёвых проектов — первые кандидаты на делегирование.</span>` : '') : '<span class="small mute">Появится, когда будут доходы по проекту и выполненные задачи с минутами.</span>'}</div>`;
+  html += `<div class="card"><div class="row sb"><span class="b">Цена часа · 30 дней</span><span class="tiny mute">доход ÷ часы в задачах</span></div>${rows.length ? rows.sort((a, b) => b.rate - a.rate).map(r => `<div class="row sb small"><span>${esc(r.p.name)} <span class="mute">· ${r.h.toFixed(1)} ч</span></span><span class="b">${money(r.rate)} ${curSign(sel)}/ч</span></div>`).join('') + (rows.length > 1 ? `<span class="small" style="color:var(--blue2)">Самый дорогой час — «${esc(rows[0].p.name)}». Задачи дешёвых проектов — первые кандидаты на делегирование.</span>` : '') : '<span class="small mute">Появится, когда будут доходы по проекту и выполненные задачи с минутами.</span>'}</div>`;
   // денежные задачи
   const wk = addD(t, -6), dt = doneTasks(wk, t), tm = dt.reduce((s, x) => s + (Number(x.minutes) || 0), 0), mm = dt.filter(x => truthy(x.money)).reduce((s, x) => s + (Number(x.minutes) || 0), 0);
   html += `<div class="card"><div class="row sb"><span class="b">Денежные задачи ₽ · неделя</span><span class="b" style="color:${tm && mm / tm >= .4 ? '#4E8558' : 'var(--rose)'}">${tm ? Math.round(mm / tm * 100) : 0}%</span></div><div class="bar"><i style="width:${tm ? mm / tm * 100 : 0}%;background:var(--jade)"></i></div><span class="small mute">Цель — не меньше 40% времени на дела, которые прямо ведут к деньгам. Отмечай такие задачи значком ₽.</span></div>`;
@@ -665,7 +653,7 @@ function vMoney() {
   if (ins.length) html += `<div class="card" style="border-color:var(--line2)"><span class="label" style="color:var(--blue2)">Что влияет на результат</span>${ins.map(x => `<div class="row small" style="align-items:flex-start;line-height:1.45"><span style="color:${x.up ? '#4E8558' : 'var(--rose)'}">${x.up ? '▲' : '▼'}</span><span>${x.t}</span></div>`).join('')}</div>`;
   // последние операции
   const last = S.money.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
-  if (last.length) html += `<div class="card" style="gap:6px"><span class="b">Последние операции</span>${last.map(m => `<button class="row sb small" data-a="edit-money" data-v="${m.id}" style="background:none;border:none;padding:4px 0;text-align:left"><span>${dShort(m.date)} · ${esc(projOf(m.project) ? projOf(m.project).name : 'Без проекта')}${m.note ? ' · ' + esc(m.note) : ''}</span><span class="b" style="color:${m.kind === 'in' ? 'var(--jade2)' : m.kind === 'save' || m.kind === 'take' ? 'var(--lav2)' : 'var(--rose)'}">${m.kind === 'in' ? '+' : m.kind === 'save' ? '→ ' : m.kind === 'take' ? '← ' : '−'}${money(m.amount)}</span></button>`).join('')}</div>`;
+  if (last.length) html += `<div class="card" style="gap:6px"><span class="b">Последние операции</span>${last.map(m => `<button class="row sb small" data-a="edit-money" data-v="${m.id}" style="background:none;border:none;padding:4px 0;text-align:left"><span>${dShort(m.date)} · ${esc(projOf(m.project) ? projOf(m.project).name : 'Личное')}${m.category ? ' · ' + esc(m.category) : ''}${m.note ? ' · ' + esc(m.note) : ''}</span><span class="b" style="white-space:nowrap;padding-left:8px;color:${m.kind === 'transfer' ? 'var(--mute)' : m.kind === 'in' ? 'var(--jade2)' : m.kind === 'save' || m.kind === 'take' ? 'var(--lav2)' : 'var(--rose)'}">${m.kind === 'transfer' ? '⇄ ' : m.kind === 'in' ? '+' : m.kind === 'save' ? '→ ' : m.kind === 'take' ? '← ' : '−'}${money(m.amount)} ${curSign(curOf(m))}</span></button>`).join('')}</div>`;
   const blk = topBlocks();
   html += `<button class="card" data-a="tab-growth" style="text-align:left;background:var(--lavbg);border-color:#DCD2F5;gap:6px"><span class="label" style="color:var(--rose)">Что тормозит</span><span class="small">${blk.length ? blk.slice(0, 3).map(b => esc(b[0]) + ' · ' + b[1]).join('<br>') : 'Отмечай в «Росте», что мешает, — здесь появится главное.'}</span><span class="small b" style="color:var(--lav2)">Разобрать в «Росте» →</span></button>`;
   return html;
@@ -673,7 +661,7 @@ function vMoney() {
 function cushion() {
   const sv = savingsBalance(); if (!sv) return '';
   const d = parseD(today()); let s = 0, n = 0;
-  for (let i = 1; i <= 3; i++) { const v = monthSum(ymd(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7), 'out'); if (v) { s += v; n++; } }
+  for (let i = 1; i <= 3; i++) { const v = monthSumRub(ymd(new Date(d.getFullYear(), d.getMonth() - i, 1)).slice(0, 7), 'out'); if (v) { s += v; n++; } }
   return n ? 'Подушка — ' + (sv / (s / n)).toFixed(1).replace('.', ',') + ' мес.' : '';
 }
 function insights() {
@@ -768,7 +756,7 @@ function vAstro() {
 
 /* ================= мечты и цели ================= */
 function goalSaved(id) { return S.money.filter(m => m.goal === id).reduce((s, m) => s + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0); }
-function savingsBalance() { return (Number(S.settings.savings) || 0) + S.money.reduce((s, m) => s + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0); }
+function savingsBalance() { return (Number(S.settings.savings) || 0) + S.money.filter(m => !m.currency || m.currency === 'RUB').reduce((s, m) => s + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0); }
 function goalProgress(g) {
   const st = steps(g), tl = S.tasks.filter(x => x.goal === g.id), tgt = Number(g.target) || 0, saved = goalSaved(g.id);
   const parts = st.length + tl.length, dn = st.filter(s => s.done).length + tl.filter(x => truthy(x.done)).length;
@@ -811,15 +799,17 @@ function vGoals() {
   return html;
 }
 const goalOpts = sel => `<option value="">— не привязывать —</option>` + activeGoals().concat(S.goals.filter(g => g.status === 'done' && g.id === sel)).map(g => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(g.title)}</option>`).join('');
-function formGoal(g) {
-  const isNew = !g; g = g || { id: uid('g'), title: '', why: '', sphere: 'growth', horizon: addD(today(), 365), kind: 'dream', target: '', steps: '[]', status: 'active', created: today() };
+function formGoal(g, kind, preset) {
+  const isNew = !g; g = g || Object.assign({ id: uid('g'), title: '', why: '', sphere: 'growth', horizon: kind === 'goal' ? addD(today(), 365) : '', hz: kind === 'goal' ? '1y' : '', parent: '', kind: kind || 'dream', target: '', steps: '[]', status: 'active', created: today() }, preset || {});
   const st = steps(g);
   openSheet(`${sheetHead(isNew ? 'Мечта или цель' : 'Изменить')}
   <div class="chips" id="o_kind"><button class="chip ${g.kind !== 'goal' ? 'on' : ''}" data-a="pick" data-g="o_kind" data-v="dream">✦ Мечта</button><button class="chip ${g.kind === 'goal' ? 'on' : ''}" data-a="pick" data-g="o_kind" data-v="goal">◎ Цель</button></div>
   <label class="field"><span>О чём мечтаю</span><input type="text" id="o_title" value="${esc(g.title)}" placeholder="Своя сеть студий за рубежом, дом у моря…"></label>
   <label class="field"><span>Зачем мне это? Что я почувствую, когда это сбудется?</span><textarea id="o_why">${esc(g.why || '')}</textarea></label>
-  <div class="grid2"><label class="field"><span>Сфера</span><select id="o_sph">${sphOpts(g.sphere)}</select></label><label class="field"><span>К какому сроку</span><input type="date" id="o_hor" value="${esc(g.horizon || '')}"></label></div>
-  <label class="field"><span>Шаги — каждый с новой строки, от первого к последнему</span><textarea id="o_steps" style="min-height:120px" placeholder="Посчитать, сколько нужно денег&#10;Найти 3 варианта&#10;Отложить первую сумму">${esc(st.map(s => s.t).join('\n'))}</textarea></label>
+  <div class="grid2"><label class="field"><span>Сфера</span><select id="o_sph">${sphOpts(g.sphere)}</select></label><label class="field"><span>Срок (для мечты необязателен)</span><input type="date" id="o_hor" value="${esc(g.horizon || '')}"></label></div>
+  <div class="field"><span>Горизонт цели</span><div class="chips" id="o_hz">${HZ.map(([k, nm]) => `<button class="chip ${g.hz === k ? 'on' : ''}" data-a="pick" data-g="o_hz" data-v="${k}">${nm}</button>`).join('')}<button class="chip ${!g.hz ? 'on' : ''}" data-a="pick" data-g="o_hz" data-v="">нет</button></div></div>
+  ${S.goals.some(x => x.kind !== 'goal' && x.id !== g.id) ? `<label class="field"><span>К какой мечте ведёт (для цели)</span><select id="o_par"><option value="">—</option>${S.goals.filter(x => x.kind !== 'goal' && x.id !== g.id).map(x => `<option value="${x.id}" ${x.id === g.parent ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>` : ''}
+  <label class="field"><span>Контрольные точки / шаги — каждая с новой строки. Можно дату через «|»: «Найти 3 варианта | 01.03.2027»</span><textarea id="o_steps" style="min-height:120px" placeholder="Посчитать, сколько нужно денег&#10;Найти 3 варианта | 01.03.2027&#10;Отложить первую сумму">${esc(st.map(s => s.t + (s.d ? ' | ' + s.d.split('-').reverse().join('.') : '')).join('\n'))}</textarea></label>
   <label class="field"><span>Нужна сумма, ₽ (если мечта про деньги)</span><input type="number" inputmode="numeric" id="o_tgt" value="${esc(g.target || '')}"></label>
   <button class="btn wide" data-a="save-goal" data-v="${g.id}">Сохранить</button>
   ${isNew ? '' : `${g.status === 'done' ? `<button class="btn soft wide" data-a="goal-undone" data-v="${g.id}">Вернуть в активные</button>` : ''}<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-goal" data-v="${g.id}">Удалить</button>`}`, () => { window._editGoal = g; if (isNew) setTimeout(() => $('#o_title').focus(), 50); });
@@ -903,6 +893,271 @@ function lifeCycles() {
   return { planets: out, nextBirthday: nb, age };
 }
 
+/* ================= работа: статусы, разбор текста, сводка ================= */
+const STATUSES = [['next', 'Дальше'], ['doing', 'Делаю'], ['wait', 'Жду'], ['done', 'Готово']];
+const STM = Object.fromEntries(STATUSES);
+const projKind = p => p ? (p.kind || (p.id === 'p_me' ? 'personal' : 'work')) : 'work';
+const isWork = t => projKind(projOf(t.project)) !== 'personal';
+const stOf = t => truthy(t.done) ? 'done' : (t.status || 'next');
+const pinned = t => truthy(t.pin) || truthy(t.focus);
+function setStatus(id, s) {
+  const t = Object.assign({}, S.tasks.find(x => x.id === id)); if (!t.id) return;
+  const was = truthy(t.done);
+  if (s === 'done' && !was) { toggleTask(id); const t2 = Object.assign({}, S.tasks.find(x => x.id === id)); t2.status = 'done'; put('tasks', t2); return; }
+  if (s !== 'done' && was) { t.done = false; t.doneAt = ''; t.xpGot = 0; }
+  t.status = s; put('tasks', t); render();
+}
+const WDN = { 'понедельник': 1, 'пн': 1, 'вторник': 2, 'вт': 2, 'среду': 3, 'среда': 3, 'ср': 3, 'четверг': 4, 'чт': 4, 'пятницу': 5, 'пятница': 5, 'пт': 5, 'субботу': 6, 'суббота': 6, 'сб': 6, 'воскресенье': 0, 'вс': 0 };
+const PROJ_ALIAS = [[/черник|chernika/i, 'p_chernika'], [/летай/i, 'p_letai'], [/партн[её]р/i, 'p_partner'], [/сбудется/i, 'p_sbud'], [/подруг|даш[аеи]|насте|насти|саш[аеи]|брейд/i, 'p_friends'], [/личн/i, 'p_me']];
+function parseDateWords(s) {
+  const t = today(); let m;
+  if (/послезавтра/i.test(s)) return { d: addD(t, 2), re: /послезавтра/i };
+  if (/завтра/i.test(s)) return { d: addD(t, 1), re: /завтра/i };
+  if (/позавчера/i.test(s)) return { d: addD(t, -2), re: /позавчера/i };
+  if (/вчера/i.test(s)) return { d: addD(t, -1), re: /вчера/i };
+  if (/сегодня/i.test(s)) return { d: t, re: /сегодня/i };
+  if ((m = s.match(/(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?/))) { let y = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : Number(t.slice(0, 4)); let d = y + '-' + pad(m[2]) + '-' + pad(m[1]); if (!m[3] && d < addD(t, -60)) d = (y + 1) + d.slice(4); return { d, re: new RegExp(m[0].replace(/[./]/g, '\\$&')) }; }
+  if ((m = s.match(/(?:^|\s)(?:(?:в|во|до)\s+)?(понедельник|вторник|среду|среда|четверг|пятницу|пятница|субботу|суббота|воскресенье)(?![а-яё])/i))) { const w = WDN[m[1].toLowerCase()]; let n = (w - parseD(t).getDay() + 7) % 7; if (n === 0) n = 7; return { d: addD(t, n), re: new RegExp(m[0]) }; }
+  return null;
+}
+function parseQuick(text) {
+  let s = ' ' + text.trim() + ' ';
+  const o = { title: '', project: '', date: today(), minutes: 0, factMin: 0, owner: '', done: false };
+  const dw = parseDateWords(s); if (dw) { o.date = dw.d; s = s.replace(dw.re, ' '); }
+  if (/без даты|когда-нибудь|во входящие/i.test(s)) { o.date = ''; s = s.replace(/без даты|когда-нибудь|во входящие/i, ' '); }
+  let m;
+  let fact = s.match(/(?:сделала|сделал|потратила|ушло|заняло|потрачено)\s+(\d+(?:[.,]\d+)?)\s*(час[аов]*|ч|минут[аы]?|мин|м)(?![а-яёa-z])/i);
+  if (!fact && /сделал/i.test(s)) { const f2 = s.match(/за\s+(\d+(?:[.,]\d+)?)\s*(час[аов]*|ч|минут[аы]?|мин|м)(?![а-яёa-z])/i); if (f2) { fact = f2; s = s.replace(/сделала?\s*/i, ' '); fact.isDone = true; } }
+  if (fact) { const v = parseFloat(fact[1].replace(',', '.')); o.factMin = /^ч|час/i.test(fact[2]) ? Math.round(v * 60) : Math.round(v); o.done = fact.isDone || /сделал/i.test(fact[0]); s = s.replace(fact[0], ' '); }
+  if (/полчаса/i.test(s)) { o.minutes = 30; s = s.replace(/полчаса/i, ' '); }
+  if ((m = s.match(/(\d+(?:[.,]\d+)?)\s*(час[аов]*|ч)(?![а-яёa-z])/i))) { o.minutes = Math.round(parseFloat(m[1].replace(',', '.')) * 60); s = s.replace(m[0], ' '); }
+  if ((m = s.match(/(\d+)\s*(минут[аы]?|мин|м)(?![а-яёa-z])\.?/i))) { o.minutes = Number(m[1]); s = s.replace(m[0], ' '); }
+  if ((m = s.match(/(?:поручить|поручи|отв\.?|ответственн\w*|делает)\s*:?\s*([А-ЯЁA-Z][а-яёa-z]+(?:\s+[А-ЯЁA-Z][а-яёa-z]+)?)/))) { o.owner = m[1]; s = s.replace(m[0], ' '); }
+  for (const [re, id] of PROJ_ALIAS) { const mm = s.match(new RegExp('(?:#|в проект[е]?\\s+|проект\\s+)?' + re.source + '\\S*', 'i')); if (mm && projOf(id)) { o.project = id; const tr = s.trim(); if (/^#|проект/i.test(mm[0]) || tr.endsWith(mm[0].trim()) || tr.startsWith(mm[0].trim())) s = s.replace(mm[0], ' '); break; } }
+  if (o.done && !o.factMin) o.factMin = o.minutes;
+  o.title = s.replace(/\s+/g, ' ').replace(/^[\s,.:;–-]+|[\s,.:;–-]+$/g, '').trim();
+  o.title = o.title.replace(/\s+(для|в|во|по|на|к|про)$/i, '').trim();
+  o.title = o.title.charAt(0).toUpperCase() + o.title.slice(1);
+  if (!o.project) o.project = 'p_chernika';
+  return o;
+}
+function weekSummary() {
+  const t = today(), days = []; for (let i = 6; i >= 0; i--) days.push(addD(t, -i));
+  const mins = x => Number(x.factMin) || 0, est = x => Number(x.minutes) || 0;
+  const row = d => { const dn = S.tasks.filter(x => truthy(x.done) && (x.doneAt || '').slice(0, 10) === d); const w = dn.filter(isWork), p = dn.filter(x => !isWork(x)); return { d, w: w.length, p: p.length, wf: w.reduce((s, x) => s + mins(x), 0), we: w.reduce((s, x) => s + est(x), 0) }; };
+  const rows = days.map(row);
+  const sum = (a, b) => { const dn = S.tasks.filter(x => truthy(x.done) && (x.doneAt || '').slice(0, 10) >= a && (x.doneAt || '').slice(0, 10) <= b); return { w: dn.filter(isWork).length, p: dn.filter(x => !isWork(x)).length, wf: dn.filter(isWork).reduce((s, x) => s + mins(x), 0), we: dn.filter(isWork).reduce((s, x) => s + est(x), 0) }; };
+  return { rows, cur: sum(addD(t, -6), t), prev: sum(addD(t, -13), addD(t, -7)) };
+}
+const hm = m => m >= 60 ? (m / 60).toFixed(1).replace('.0', '').replace('.', ',') + ' ч' : m + ' мин';
+function summaryCard() {
+  const s = weekSummary(), mx = Math.max(1, ...s.rows.map(r => r.w + r.p));
+  return `<div class="card"><div class="row sb"><span class="b">Сводка · 7 дней</span><span class="tiny mute">работа / личное</span></div>
+  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:84px">${s.rows.map(r => `<div class="col" style="gap:2px;align-items:center;justify-content:flex-end;height:84px"><span class="tiny mute">${r.w + r.p || ''}</span><div style="width:18px;height:${(r.p / mx) * 52}px;background:#97C49F;border-radius:4px 4px 0 0"></div><div style="width:18px;height:${(r.w / mx) * 52}px;background:#4A6FE0;border-radius:${r.p ? 0 : '4px 4px'} 0 0"></div><span class="tiny mute">${WD[parseD(r.d).getDay()]}</span></div>`).join('')}</div>
+  <div class="row sb small"><span><span style="color:#4A6FE0">●</span> Работа: ${s.cur.w} ${plural(s.cur.w, 'задача', 'задачи', 'задач')}${s.cur.wf ? ' · факт ' + hm(s.cur.wf) : ''}${s.cur.we ? ' · план ' + hm(s.cur.we) : ''}</span><span class="tiny ${s.cur.w >= s.prev.w ? '' : 'mute'}">${s.prev.w ? (s.cur.w >= s.prev.w ? '▲' : '▼') + ' было ' + s.prev.w : ''}</span></div>
+  <div class="row sb small"><span><span style="color:#97C49F">●</span> Личное: ${s.cur.p} ${plural(s.cur.p, 'задача', 'задачи', 'задач')}</span><span class="tiny mute">${s.prev.p ? 'было ' + s.prev.p : ''}</span></div></div>`;
+}
+function quickBar(ph) {
+  return `<div class="card" style="gap:8px;padding:12px 14px"><div class="row" style="gap:8px"><input type="text" id="q_text" placeholder="${ph || 'Созвон с Настей завтра 30 мин CHERNIKA'}" style="flex:1" enterkeyhint="done"><button class="btn sm" data-a="quick-parse" style="height:44px">Разобрать</button></div><span class="tiny mute">Пиши или диктуй с микрофона клавиатуры: дата, «30 мин», проект, «поручить Насте», «сделала за 40 мин».</span></div>`;
+}
+function workBlock() {
+  const t = today(), wk = S.tasks.filter(x => isWork(x) && !truthy(x.done));
+  const pin = wk.filter(pinned).slice(0, 3), pinIds = new Set(pin.map(x => x.id));
+  const now = wk.filter(x => !pinIds.has(x.id) && x.date && x.date <= t);
+  const inbox = wk.filter(x => !pinIds.has(x.id) && !x.date);
+  const soon = wk.filter(x => !pinIds.has(x.id) && x.date && x.date > t && x.date <= addD(t, 7)).sort((a, b) => a.date < b.date ? -1 : 1);
+  const doneToday = S.tasks.filter(x => isWork(x) && truthy(x.done) && (x.doneAt || '').slice(0, 10) === t);
+  const sec = (title, list, color, extra) => `<div class="grp" style="color:${color || 'var(--ink2)'}"><span>${title}</span><span class="mute" style="font-weight:500">${list.length}</span></div>${list.length ? list.map(x => taskRow(x, extra)).join('') : `<div class="tiny mute" style="padding:4px 0 8px">пусто</div>`}`;
+  let h = `<div class="row sb" style="margin-top:4px"><h2>Работа</h2><span class="small mute">сделано сегодня ${doneToday.length}</span></div>`;
+  h += quickBar();
+  h += `<div class="card" style="padding:4px 16px;gap:0;border-color:var(--blue)">${sec('ЗАКРЕПЛЕНО · ДО 3', pin, 'var(--blue2)')}</div>`;
+  h += `<div class="card" style="padding:4px 16px;gap:0">${sec('НА СЕГОДНЯ И ПРОСРОЧЕННОЕ', now)}<div class="sep"></div>${sec('ВХОДЯЩИЕ · БЕЗ ДАТЫ', inbox, 'var(--lav2)')}<div class="sep"></div>${sec('БЛИЖАЙШИЕ СРОКИ · 7 ДНЕЙ', soon, 'var(--jade2)', { showDate: true })}${doneToday.length ? '<div class="sep"></div>' + sec('СДЕЛАНО СЕГОДНЯ', doneToday, 'var(--mute)') : ''}</div>`;
+  h += `<button class="btn ghost wide" data-a="tab-projects">Все рабочие задачи по проектам →</button>`;
+  return h;
+}
+function personalBlock() {
+  const t = today(), open = S.tasks.filter(x => !isWork(x) && !truthy(x.done) && x.date && x.date <= t), dn = S.tasks.filter(x => !isWork(x) && truthy(x.done) && (x.doneAt || '').slice(0, 10) === t), all = open.concat(dn);
+  return `<div class="card" style="padding:4px 16px;gap:0;border-color:#CFE3D3"><div class="grp" style="color:#4E8558"><span>ЛИЧНОЕ НА СЕГОДНЯ</span><span class="mute" style="font-weight:500">${dn.length} из ${all.length}</span></div>${all.length ? all.map(x => taskRow(x, { noProj: true })).join('') : '<div class="tiny mute" style="padding:4px 0 10px">Личных дел на сегодня нет. Добавь через «+» с проектом «Личное».</div>'}</div>`;
+}
+
+/* ================= проект: недельный фокус и статусы ================= */
+function vProject2(id) {
+  const p = projOf(id); if (!p) return vProjects();
+  const tasks = S.tasks.filter(x => x.project === id), cps = S.cps.filter(c => c.project === id);
+  let html = head(esc(p.name), { back: 'tab-projects', sub: esc(p.about || '') + (projKind(p) === 'personal' ? ' · личное' : ' · работа') });
+  html += `<div class="card" style="gap:8px"><div class="col" style="gap:3px"><span class="label" style="color:${p.color}">Цель проекта</span><span>${p.goal ? esc(p.goal) : '<span class="mute small">не задана — «Настроить проект»</span>'}</span></div><div class="col" style="gap:3px;padding-top:8px;border-top:1px solid var(--line)"><span class="label" style="color:var(--blue2)">Фокус на неделю</span><span>${p.weekFocus ? esc(p.weekFocus) : '<span class="mute small">не задан</span>'}</span></div><button class="link" style="align-self:flex-start" data-a="edit-project" data-v="${id}">Изменить цель и фокус</button></div>`;
+  html += quickBar('Задача для ' + p.name.replace(/[«»]/g, '') + ': …');
+  STATUSES.forEach(([k, nm]) => {
+    let list = tasks.filter(x => stOf(x) === k);
+    if (k === 'done') list = list.sort((a, b) => (a.doneAt || '') < (b.doneAt || '') ? 1 : -1).slice(0, 12);
+    else list = list.sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1);
+    html += `<div class="card" style="gap:0;padding:4px 16px"><div class="grp" style="color:${k === 'doing' ? 'var(--blue2)' : k === 'wait' ? 'var(--lav2)' : k === 'done' ? 'var(--mute)' : 'var(--ink2)'}"><span>${nm.toUpperCase()}</span><span class="mute" style="font-weight:500">${tasks.filter(x => stOf(x) === k).length}</span></div>${list.length ? list.map(x => taskRow(x, { noProj: true, showDate: true, status: true })).join('') : '<div class="tiny mute" style="padding:4px 0 8px">пусто</div>'}</div>`;
+  });
+  if (cps.length) html += `<div class="card" style="gap:6px"><span class="label" style="color:var(--jade2)">Контрольные точки</span>${cps.map(c => `<button class="row sb" data-a="edit-cp" data-v="${c.id}" style="background:none;border:none;padding:4px 0;text-align:left;font-size:14px"><span>${esc(c.title)}</span><span class="tiny mute">${ruleText(c.rule)}</span></button>`).join('')}</div>`;
+  html += `<button class="btn ghost wide" data-a="edit-project" data-v="${id}">Настроить проект</button>`;
+  return html;
+}
+
+/* ================= цели: мечты / цели с горизонтом, обзор месяца ================= */
+const HZ = [['1y', '1 год', 1], ['3y', '3 года', 3], ['5y', '5 лет', 5]];
+function stepsDated(g) { return steps(g).map((s, i) => Object.assign({ i }, s)); }
+function nearestCheckpoint(g) { return stepsDated(g).filter(s => !s.done).sort((a, b) => (a.d || '9') < (b.d || '9') ? -1 : (a.d || '9') > (b.d || '9') ? 1 : a.i - b.i)[0] || null; }
+function vGoals2() {
+  const view = ui.gview || 'dreams', t = today(), mk = t.slice(0, 7);
+  let html = head('Мечты и цели');
+  html += `<div class="seg"><button class="${view === 'dreams' ? 'on' : ''}" data-a="gview" data-v="dreams">✦ Мечты</button><button class="${view === 'goals' ? 'on' : ''}" data-a="gview" data-v="goals">◎ Цели</button><button class="${view === 'review' ? 'on' : ''}" data-a="gview" data-v="review">Обзор месяца</button></div>`;
+  const rv = S.reviews.filter(r => r.month === mk);
+  if (view !== 'review' && !rv.length && activeGoals().length) html += `<button class="card" data-a="gview" data-v="review" style="text-align:left;gap:4px;background:var(--bluebg);border-color:var(--line2)"><span class="label" style="color:var(--blue2)">Обзор ${MN[Number(mk.slice(5)) - 1].toLowerCase()}я</span><span class="small">Раз в месяц — 3 минуты: что движется, что застряло. Без напоминаний, когда удобно.</span></button>`;
+  if (view === 'dreams') {
+    const ds = S.goals.filter(g => g.kind !== 'goal' && g.status !== 'done');
+    html += `<span class="small" style="color:var(--ink2);line-height:1.5">Мечта — то, что зажигает. Срок необязателен. Когда готова — сделай из неё цель с горизонтом.</span>`;
+    if (!ds.length) html += `<div class="card"><div class="empty">Мечт пока нет. О чём ты думаешь, когда никто не видит?</div></div>`;
+    ds.forEach(g => { const kids = S.goals.filter(x => x.parent === g.id); html += goalCard(g) + (kids.length ? `<div class="card" style="gap:4px;margin-top:-8px"><span class="tiny mute">Цели к этой мечте:</span>${kids.map(k => `<span class="small">◎ ${esc(k.title)} · ${Math.round(goalProgress(k).p * 100)}%</span>`).join('')}</div>` : `<button class="btn sm soft" style="align-self:flex-start;margin-top:-6px" data-a="dream-to-goal" data-v="${g.id}">Сделать цель из мечты</button>`); });
+    html += `<button class="btn ghost wide" data-a="new-goal-kind" data-v="dream">+ Мечта</button>`;
+  } else if (view === 'goals') {
+    const gs = S.goals.filter(g => g.kind === 'goal' && g.status !== 'done');
+    html += `<span class="small" style="color:var(--ink2);line-height:1.5">Цепочка: мечта → цель → контрольная точка → следующий шаг. На карточке — ближайшая точка и одно действие.</span>`;
+    HZ.concat([['', 'Без горизонта']]).forEach(([k, nm]) => {
+      const list = gs.filter(g => (g.hz || '') === k); if (!list.length) return;
+      html += `<div class="grp" style="color:var(--blue2)"><span>ГОРИЗОНТ · ${nm.toUpperCase()}</span><span class="mute">${list.length}</span></div>`;
+      list.forEach(g => html += goalChainCard(g));
+    });
+    if (!gs.length) html += `<div class="card"><div class="empty">Целей пока нет. Возьми мечту и задай ей горизонт: год, 3 года или 5 лет.</div></div>`;
+    html += `<button class="btn ghost wide" data-a="new-goal-kind" data-v="goal">+ Цель</button>`;
+  } else html += reviewView(mk);
+  const done = S.goals.filter(g => g.status === 'done');
+  if (done.length && view !== 'review') html += `<div class="card" style="gap:6px"><span class="label" style="color:var(--jade2)">Сбылось ✦</span>${done.map(g => `<button class="row sb small" data-a="edit-goal" data-v="${g.id}" style="background:none;border:none;padding:4px 0;text-align:left"><span>✦ ${esc(g.title)}</span><span class="mute">${g.doneAt ? dShort(g.doneAt.slice(0, 10)) : ''}</span></button>`).join('')}</div>`;
+  return html;
+}
+function goalChainCard(g) {
+  const pr = goalProgress(g), sp = SPHM[g.sphere] || SPHM.growth, parent = S.goals.find(x => x.id === g.parent), cp = nearestCheckpoint(g), pct = Math.round(pr.p * 100);
+  return `<div class="card" style="border-color:${sp.c}55">
+  ${parent ? `<span class="tiny" style="color:var(--lav2)">✦ мечта: ${esc(parent.title)}</span>` : ''}
+  <div class="row sb"><span style="font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.25">${esc(g.title)}</span><button class="link" data-a="edit-goal" data-v="${g.id}">Изменить</button></div>
+  <span class="tiny mute">${sp.full} · ${horizonText(g.horizon)}</span>
+  <div class="row"><div class="bar" style="flex:1;height:7px"><i style="width:${pct}%;background:${sp.c}"></i></div><span class="small b" style="color:${sp.c}">${pct}%</span></div>
+  ${pr.tgt ? `<div class="row sb small" style="color:var(--ink2)"><span>Привязано денег</span><span class="b">${money(pr.saved)} из ${money(pr.tgt)}</span></div>` : ''}
+  ${!pr.st.length ? `<button class="btn sm soft" style="align-self:flex-start" data-a="edit-goal" data-v="${g.id}">Добавить контрольные точки</button>` : cp ? `<div class="col" style="gap:6px;padding-top:8px;border-top:1px solid var(--line)"><span class="label" style="color:var(--jade2)">Ближайшая точка${cp.d ? ' · ' + dShort(cp.d) : ''}</span><span style="font-weight:600">${esc(cp.t)}</span><button class="btn sm" style="align-self:flex-start" data-a="goal-task" data-v="${g.id}|${cp.i}">Следующий шаг — в задачи</button></div>` : `<button class="btn sm jade" style="align-self:flex-start" data-a="goal-done" data-v="${g.id}">Цель достигнута · +300 ✦</button>`}
+  </div>`;
+}
+function reviewView(mk) {
+  const act = activeGoals(); if (!act.length) return `<div class="card"><div class="empty">Обзору нечего показать: добавь мечту или цель.</div></div>`;
+  let h = `<span class="small" style="color:var(--ink2);line-height:1.5">Обзор ${MN[Number(mk.slice(5)) - 1].toLowerCase()}я. Для каждой мечты и цели: как она? Одна строка — что сделать в следующем месяце.</span>`;
+  act.forEach(g => {
+    const r = S.reviews.find(x => x.month === mk && x.goal === g.id) || {}, pr = goalProgress(g);
+    h += `<div class="card" style="gap:8px"><div class="row sb"><span class="b">${g.kind === 'goal' ? '◎' : '✦'} ${esc(g.title)}</span><span class="small mute">${Math.round(pr.p * 100)}%</span></div><div class="chips" id="rv_${g.id}">${[['on', 'В пути'], ['stuck', 'Застряла'], ['rethink', 'Пересмотреть']].map(([k, nm]) => `<button class="chip ${r.state === k ? 'on' : ''}" data-a="pick" data-g="rv_${g.id}" data-v="${k}">${nm}</button>`).join('')}</div><input type="text" id="rvn_${g.id}" value="${esc(r.note || '')}" placeholder="Следующий месяц: …"></div>`;
+  });
+  h += `<button class="btn wide" data-a="save-review" data-v="${mk}">Сохранить обзор · +20 ✦</button>`;
+  const past = [...new Set(S.reviews.filter(r => r.month < mk).map(r => r.month))].sort().reverse().slice(0, 3);
+  if (past.length) h += `<div class="card" style="gap:6px"><span class="b">Прошлые обзоры</span>${past.map(m => `<span class="small">${MN[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}: ${S.reviews.filter(r => r.month === m).map(r => { const g = S.goals.find(x => x.id === r.goal); return (g ? esc(g.title) : '—') + ' — ' + ({ on: 'в пути', stuck: 'застряла', rethink: 'пересмотреть' }[r.state] || '—') + (r.note ? ' («' + esc(r.note) + '»)' : ''); }).join('; ')}</span>`).join('')}</div>`;
+  return h;
+}
+
+/* ================= деньги: валюты, категории, разбор фразы ================= */
+const CUR = { RUB: '₽', VND: '₫', USD: '$' };
+const CATS = ['Работа и доход', 'Еда', 'Транспорт', 'Жильё', 'Красота', 'Спорт', 'Здоровье', 'Одежда', 'Связь и сервисы', 'Подарки', 'Путешествия', 'Обучение', 'Дом', 'Другое'];
+const CAT_RE = [[/такси|grab|грэб|гр[эе]б|bolt|uber|бензин|байк|транспорт|автобус|самол|билет/i, 'Транспорт'], [/кафе|ресторан|еда|кофе|продукт|обед|ужин|завтрак|доставк/i, 'Еда'], [/аренд|квартир|жиль|отел|комнат/i, 'Жильё'], [/ногт|маникюр|бров|ресниц|ботокс|массаж|салон|косметолог|эпиляц|стрижк|окрашив/i, 'Красота'], [/спорт|йог|зал|фитнес|тренир|бег/i, 'Спорт'], [/врач|аптек|анализ|лекарств|стоматолог|клиник/i, 'Здоровье'], [/одежд|плать|обув|джинс|куртк/i, 'Одежда'], [/связь|интернет|подписк|сим|телефон|сервер|хостинг|зум/i, 'Связь и сервисы'], [/подар/i, 'Подарки'], [/курс|обучен|книг|урок/i, 'Обучение'], [/зарплат|зп|аванс|аудит|консалт|процент|гонорар|сайт|за рекоменд|оплатили|заказ/i, 'Работа и доход']];
+const NUMW = { 'ноль': 0, 'один': 1, 'одна': 1, 'одну': 1, 'два': 2, 'две': 2, 'три': 3, 'четыре': 4, 'пять': 5, 'шесть': 6, 'семь': 7, 'восемь': 8, 'девять': 9, 'десять': 10, 'одиннадцать': 11, 'двенадцать': 12, 'тринадцать': 13, 'четырнадцать': 14, 'пятнадцать': 15, 'шестнадцать': 16, 'семнадцать': 17, 'восемнадцать': 18, 'девятнадцать': 19, 'двадцать': 20, 'тридцать': 30, 'сорок': 40, 'пятьдесят': 50, 'шестьдесят': 60, 'семьдесят': 70, 'восемьдесят': 80, 'девяносто': 90, 'сто': 100, 'двести': 200, 'триста': 300, 'четыреста': 400, 'пятьсот': 500, 'шестьсот': 600, 'семьсот': 700, 'восемьсот': 800, 'девятьсот': 900, 'полтора': 1.5, 'полторы': 1.5 };
+const MULT = [[/^тыс(яча|ячи|яч|\.)?$|^тыщ\w*$|^к$/, 1e3], [/^миллион(а|ов)?$|^млн\.?$|^лям\w*$/, 1e6]];
+function parseAmount(s) {
+  const toks = s.toLowerCase().replace(/(\d)\s+(?=\d{3}\b)/g, '$1').replace(/(\d)\s?([кk])(?=\s|$|[.,])/g, '$1 к').replace(/[,](?=\d{3}\b)/g, '').split(/[\s]+/);
+  let total = 0, cur = 0, found = false, startI = -1, endI = -1;
+  for (let i = 0; i < toks.length; i++) {
+    const w = toks[i].replace(/[^0-9a-zа-яё.,]/gi, ''); if (!w) { if (found) break; continue; }
+    const mult = MULT.find(([re]) => re.test(w));
+    if (/^\d+([.,]\d+)?$/.test(w)) { cur += parseFloat(w.replace(',', '.')); found = true; if (startI < 0) startI = i; endI = i; continue; }
+    if (NUMW[w] !== undefined) { cur += NUMW[w]; found = true; if (startI < 0) startI = i; endI = i; continue; }
+    if (mult && found) { total += (cur || 1) * mult[1]; cur = 0; endI = i; continue; }
+    if (found) break;
+  }
+  return found ? { v: Math.round((total + cur) * 100) / 100 } : null;
+}
+function parseMoney(text) {
+  const s = text.trim(), lo = s.toLowerCase(), o = { kind: 'out', amount: 0, currency: S.settings.cur_default || 'RUB', category: 'Другое', project: '', date: today(), note: s };
+  if (/перев[её]л[аи]?\s+(себе|между|на свой|на сво)|между (своими )?сч[её]тами|перевод (на|между)/.test(lo)) o.kind = 'transfer';
+  else if (/отложил|в копилку|на накоплен/.test(lo)) o.kind = 'save';
+  else if (/пришл|получил|заработал|поступил|доход|оплатил[аи]? мне|перевели мне|скинули|зп|зарплат|аванс пришел|гонорар/.test(lo)) o.kind = 'in';
+  const a = parseAmount(s.replace(/\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?/g, ' ')); if (a) o.amount = a.v;
+  if (/донг|vnd|₫|dong/.test(lo)) o.currency = 'VND'; else if (/руб|₽|rub|(?:^|\s|\d)р(?:\s|$|\.)|рубл/.test(lo)) o.currency = 'RUB'; else if (/доллар|бакс|\$|usd|usdt/.test(lo)) o.currency = 'USD';
+  const dw = parseDateWords(s); if (dw) o.date = dw.d;
+  for (const [re, c] of CAT_RE) if (re.test(lo)) { o.category = c; break; }
+  if (o.kind === 'in' && o.category === 'Другое') o.category = 'Работа и доход';
+  for (const [re, id] of PROJ_ALIAS) if (re.test(lo) && projOf(id)) { o.project = id === 'p_me' ? '' : id; break; }
+  return o;
+}
+const curOf = m => m.currency || '';
+const curSign = c => c ? CUR[c] || c : '?';
+function curMonth(mk, cur) {
+  const L = S.money.filter(m => (m.date || '').slice(0, 7) === mk && curOf(m) === cur);
+  const sum = k => L.filter(m => m.kind === k).reduce((s, m) => s + (Number(m.amount) || 0), 0);
+  const cats = {}; L.filter(m => m.kind === 'out').forEach(m => { const c = m.category || 'Без категории'; cats[c] = (cats[c] || 0) + (Number(m.amount) || 0); });
+  return { inc: sum('in'), out: sum('out'), save: sum('save') - sum('take'), tr: sum('transfer'), cats, n: L.length };
+}
+function moneyTop() {
+  const t = today(), mk = ui.mmonth || t.slice(0, 7), curs = ['RUB', 'VND', 'USD'].concat(S.money.some(m => !curOf(m)) ? [''] : []);
+  const sel = ui.mcur != null && curs.indexOf(ui.mcur) >= 0 ? ui.mcur : (S.money.some(m => !curOf(m)) && !S.money.some(m => curOf(m)) ? '' : 'RUB');
+  const d = parseD(mk + '-01'), prevMk = ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)).slice(0, 7), nextMk = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 1)).slice(0, 7);
+  const r = curMonth(mk, sel), bal = r.inc - r.out;
+  let h = `<div class="card" style="gap:8px;padding:12px 14px"><div class="row" style="gap:8px"><input type="text" id="mq_text" placeholder="Потратила 150 тысяч донгов на такси" style="flex:1" enterkeyhint="done"><button class="btn sm jade" data-a="money-parse" style="height:44px">Разобрать</button></div><span class="tiny mute">Напиши или надиктуй — сначала покажу черновик, ты поправишь и сохранишь.</span></div>`;
+  h += `<div class="row sb"><div class="seg">${curs.map(c => `<button class="${c === sel ? 'on' : ''}" data-a="mcur" data-v="${c}">${c ? CUR[c] + ' ' + c : '? без валюты'}</button>`).join('')}</div></div>`;
+  h += `<div class="row sb"><button class="link" data-a="mmonth" data-v="${prevMk}">← ${MN[Number(prevMk.slice(5)) - 1]}</button><span class="b">${MN[d.getMonth()]} ${d.getFullYear()}</span>${nextMk <= t.slice(0, 7) ? `<button class="link" data-a="mmonth" data-v="${nextMk}">${MN[Number(nextMk.slice(5)) - 1]} →</button>` : '<span></span>'}</div>`;
+  h += `<div class="card" style="background:linear-gradient(160deg,#E2F0EC,#F7FBFA);border-color:#CFE3DD">${sel === '' ? '<span class="tiny" style="color:var(--rose)">Старые записи без указанной валюты — открой запись и выбери валюту, если помнишь.</span>' : ''}<div class="grid2" style="gap:6px 12px"><div class="col" style="gap:2px"><span class="tiny mute">Доходы</span><span class="b" style="font-size:20px;color:var(--jade2)">+${money(r.inc)} ${curSign(sel)}</span></div><div class="col" style="gap:2px"><span class="tiny mute">Расходы</span><span class="b" style="font-size:20px;color:var(--rose)">−${money(r.out)} ${curSign(sel)}</span></div></div><div class="row sb" style="padding-top:6px;border-top:1px solid #CFE3DD"><span class="small">Остаток месяца</span><span class="b" style="font-size:18px">${bal >= 0 ? '' : '−'}${money(Math.abs(bal))} ${curSign(sel)}</span></div>${r.save ? `<span class="tiny mute">Отложено за месяц: ${money(r.save)} ${curSign(sel)}</span>` : ''}${r.tr ? `<span class="tiny mute">Переводы между своими счетами (не доход и не расход): ${money(r.tr)} ${curSign(sel)}</span>` : ''}</div>`;
+  const ce = Object.entries(r.cats).sort((a, b) => b[1] - a[1]), cm = Math.max(1, ...ce.map(x => x[1]));
+  if (ce.length) h += `<div class="card"><span class="b">Расходы по категориям</span>${ce.map(([c, v]) => `<div class="row small"><span style="width:118px">${esc(c)}</span><div class="bar" style="flex:1;height:8px"><i style="width:${v / cm * 100}%;background:var(--rose)"></i></div><span style="width:84px;text-align:right">${money(v)}</span></div>`).join('')}</div>`;
+  const gl = S.goals.map(g => [g, S.money.filter(m => m.goal === g.id && curOf(m) === sel).reduce((s, m) => s + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0)]).filter(x => x[1]);
+  if (gl.length) h += `<div class="card" style="gap:6px"><span class="b">Связь с мечтами · ${curSign(sel)}</span>${gl.map(([g, v]) => `<div class="row sb small"><span>✦ ${esc(g.title)}</span><span class="b">${money(v)}${Number(g.target) ? ' из ' + money(g.target) : ''}</span></div>`).join('')}<span class="tiny mute">Считаются только операции, явно привязанные к мечте.</span></div>`;
+  return { h, sel, mk };
+}
+
+/* ================= самочувствие: только на этом устройстве ================= */
+const HKEY = 'sz_health';
+function H() { const h = LS.get(HKEY, null) || {}; h.periods = h.periods || []; h.days = h.days || {}; h.workouts = h.workouts || []; h.food = h.food || {}; h.cfg = h.cfg || {}; return h; }
+function saveH(h) { LS.set(HKEY, h); }
+const SYMPT = ['Спазмы', 'Головная боль', 'Отёки', 'Вздутие', 'Высыпания', 'Тяга к сладкому', 'Усталость', 'Чувствительность груди'];
+const MOODS = ['Спокойно', 'Радостно', 'Тревожно', 'Раздражение', 'Грусть', 'Сила'];
+function cycleInfo(h) {
+  const st = h.periods.map(p => p.start).sort();
+  if (!st.length) return null;
+  const last = st[st.length - 1], day = diffD(last, today()) + 1, lens = [];
+  for (let i = 1; i < st.length; i++) lens.push(diffD(st[i - 1], st[i]));
+  const ok = lens.filter(l => l >= 21 && l <= 35), avg = ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : null;
+  return { last, day, lens, avg, n: st.length, regular: ok.length >= 2 && ok.length === lens.length && Math.max(...ok) - Math.min(...ok) <= 7 };
+}
+function cycleDayOf(h, d) { const st = h.periods.map(p => p.start).filter(s => s <= d).sort(); return st.length ? diffD(st[st.length - 1], d) + 1 : null; }
+function vHealth() {
+  const h = H(), t = today(), ci = cycleInfo(h), td = h.days[t] || {}, cfg = h.cfg;
+  let html = head('Самочувствие', { noPts: true });
+  html += `<div class="card" style="gap:4px;background:var(--bluebg);border-color:var(--line2)"><span class="small"><b>Хранится только на этом телефоне.</b> Эти записи не уходят в Google-таблицу, бота и отчёты. Если удалить иконку — они пропадут, поэтому раз в месяц делай резервную копию.</span><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm soft" data-a="h-export">Скачать копию</button><label class="btn sm ghost" style="display:inline-flex;align-items:center">Загрузить копию<input type="file" accept=".json,application/json" id="h_import" style="display:none"></label></div></div>`;
+  // цикл
+  html += `<div class="card"><div class="row sb"><span class="b">Цикл</span>${ci ? `<span class="small mute">день ${ci.day}</span>` : ''}</div>`;
+  html += `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" style="background:#C2506F" data-a="h-period" data-v="${t}">Начались месячные</button><input type="date" id="h_pdate" value="${t}" style="width:auto"><button class="btn sm ghost" data-a="h-period-date">Отметить дату</button></div>`;
+  if (ci) {
+    html += `<span class="small" style="color:var(--ink2)">Последние начались ${dShort(ci.last)}.${ci.avg ? ' Средний цикл ' + ci.avg + ' дн.' : ' Чтобы посчитать средний цикл, нужно минимум 2 отметки.'}</span>`;
+    const canPhase = cfg.showPhase && !cfg.hormonal && ci.n >= 3 && ci.regular && ci.avg;
+    if (ci.avg && !cfg.hormonal && ci.n >= 2) html += `<span class="small" style="color:var(--ink2)">Следующие примерно ${dShort(addD(ci.last, ci.avg))}.</span>`;
+    if (canPhase) { const d = ci.day, ov = ci.avg - 14, ph = d <= 5 ? 'менструальная' : d < ov - 1 ? 'фолликулярная' : d <= ov + 1 ? 'около овуляции' : 'лютеиновая'; html += `<span class="small" style="color:var(--lav2)">Фаза — примерно: ${ph}. Это ориентир по датам, не медицинский вывод.</span>`; }
+    else if (cfg.showPhase) html += `<span class="tiny mute">Фазу не показываю: ${cfg.hormonal ? 'отмечена гормональная контрацепция' : 'мало данных или цикл нерегулярный'} — по датам кровотечения тут нельзя судить об овуляции.</span>`;
+    // календарь месяца
+    const m0 = t.slice(0, 7) + '-01', sd = parseD(m0), n = new Date(sd.getFullYear(), sd.getMonth() + 1, 0).getDate(), lead = (sd.getDay() + 6) % 7;
+    const per = new Set(); h.periods.forEach(p => { const len = Number(p.len) || 5; for (let i = 0; i < len; i++) per.add(addD(p.start, i)); });
+    html += `<div class="cal7">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(x => `<span class="tiny mute" style="padding:0">${x}</span>`).join('')}${Array(lead).fill('<span></span>').join('')}${Array.from({ length: n }, (_, i) => { const d = addD(m0, i); return `<span style="${per.has(d) ? 'background:#F7D9E1;color:#A23A58;font-weight:700' : ''}${d === t ? ';border:1px solid var(--blue)' : ''}">${i + 1}</span>`; }).join('')}</div>`;
+    html += `<details><summary class="small" style="color:var(--blue2)">История (${h.periods.length})</summary><div class="col" style="gap:4px;padding-top:6px">${h.periods.slice().sort((a, b) => a.start < b.start ? 1 : -1).map((p, i, arr) => `<div class="row sb small"><span>${dShort(p.start)}${arr[i + 1] ? ' · цикл ' + diffD(arr[i + 1].start, p.start) + ' дн.' : ''}</span><button class="link" style="color:var(--rose)" data-a="h-period-del" data-v="${p.start}">убрать</button></div>`).join('')}</div></details>`;
+  } else html += `<span class="small mute">Отметь первый день месячных — появятся календарь и история. Можно отметить и прошлые даты.</span>`;
+  html += `<div class="col" style="gap:6px;padding-top:6px;border-top:1px solid var(--line)"><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="showPhase" ${cfg.showPhase ? 'checked' : ''}>Показывать примерную фазу</label><label class="row small"><input type="checkbox" data-a="h-cfg" data-v="hormonal" ${cfg.hormonal ? 'checked' : ''}>Гормональная контрацепция (фазы не считаются)</label></div></div>`;
+  // сегодня
+  html += `<div class="card"><span class="b">Как ты сегодня</span><div class="field"><span>Энергия</span><div class="chips" id="h_en">${[1, 2, 3, 4, 5].map(v => `<button class="chip ${Number(td.energy) === v ? 'on' : ''}" data-a="pick" data-g="h_en" data-v="${v}">${v}</button>`).join('')}</div></div><div class="field"><span>Настроение</span><div class="chips" id="h_mood">${MOODS.map(v => `<button class="chip ${td.mood === v ? 'on' : ''}" data-a="pick" data-g="h_mood" data-v="${v}">${v}</button>`).join('')}</div></div><div class="field"><span>Симптомы</span><div class="chips">${SYMPT.map(v => `<button class="chip ${(td.symptoms || []).indexOf(v) >= 0 ? 'on' : ''}" data-a="h-sym" data-v="${v}">${v}</button>`).join('')}</div></div><label class="field"><span>Сон, часов</span><input type="number" step="0.5" inputmode="decimal" id="h_sleep" value="${esc(td.sleep || '')}"></label><button class="btn wide" data-a="h-day-save">Сохранить день</button>`;
+  if (ci) { const cd = ci.day, sim = Object.entries(h.days).filter(([d]) => d !== t).filter(([d]) => { const c = cycleDayOf(h, d); return c && Math.abs(c - cd) <= 1; }).map(x => x[1]); if (sim.length) { const en = sim.filter(x => x.energy).map(x => Number(x.energy)), sy = {}; sim.forEach(x => (x.symptoms || []).forEach(s => sy[s] = (sy[s] || 0) + 1)); const tops = Object.entries(sy).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0].toLowerCase()); html += `<span class="small" style="color:var(--lav2);line-height:1.45">В прошлых похожих днях (день цикла ${cd - 1}–${cd + 1}) ты отмечала${en.length ? ' энергию около ' + (en.reduce((a, b) => a + b, 0) / en.length).toFixed(1).replace('.', ',') + ' из 5' : ''}${tops.length ? (en.length ? ' и ' : ' ') + tops.join(', ') : ''}.</span>`; } }
+  html += `</div>`;
+  // спорт
+  const wk0 = addD(t, -((parseD(t).getDay() + 6) % 7)), wkL = h.workouts.filter(w => w.date >= wk0 && w.date <= t), lastW = h.workouts.slice().sort((a, b) => a.date < b.date ? 1 : -1)[0];
+  html += `<div class="card"><div class="row sb"><span class="b">Тренировки</span><span class="small mute">эта неделя: ${wkL.length} · ${hm(wkL.reduce((s, w) => s + (Number(w.min) || 0), 0))}</span></div><div class="chips" id="h_wt">${['Йога', 'Зал', 'Пилатес', 'Бег', 'Танцы', 'Прогулка', 'Другое'].map((v, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-a="pick" data-g="h_wt" data-v="${v}">${v}</button>`).join('')}</div><div class="grid2"><label class="field"><span>Минут</span><input type="number" inputmode="numeric" id="h_wmin" value="60"></label><label class="field"><span>Дата</span><input type="date" id="h_wdate" value="${t}"></label></div><button class="btn sm" style="align-self:flex-start" data-a="h-workout">+ Тренировка</button>${h.workouts.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5).map(w => `<div class="row sb small"><span>${dShort(w.date)} · ${esc(w.type)} · ${w.min} мин</span><button class="link" style="color:var(--rose)" data-a="h-w-del" data-v="${w.id}">убрать</button></div>`).join('')}<span class="tiny mute">Источник: вручную${lastW ? ' · последняя запись ' + dShort(lastW.date) : ''}. Garmin → Apple Health веб-приложение читать не умеет.</span></div>`;
+  // питание
+  const f = h.food[t] || {}, has = f.kcal || f.p || f.f || f.c;
+  html += `<div class="card"><div class="row sb"><span class="b">Питание за день</span><span class="small mute">${has ? (f.kcal || '—') + ' ккал' : 'Нет данных'}</span></div><div class="grid2"><label class="field"><span>Калории</span><input type="number" inputmode="numeric" id="h_kcal" value="${esc(f.kcal || '')}"></label><label class="field"><span>Белки, г</span><input type="number" inputmode="numeric" id="h_p" value="${esc(f.p || '')}"></label><label class="field"><span>Жиры, г</span><input type="number" inputmode="numeric" id="h_f" value="${esc(f.f || '')}"></label><label class="field"><span>Углеводы, г</span><input type="number" inputmode="numeric" id="h_c" value="${esc(f.c || '')}"></label></div><button class="btn sm" style="align-self:flex-start" data-a="h-food">Сохранить итог дня</button><span class="tiny mute">YAZIO остаётся главным дневником — сюда только итог суток из него. Пусто — значит «нет данных», не ноль.</span></div>`;
+  html += `<div class="card" style="gap:6px"><span class="b">Про Apple Health, Flo и Garmin</span><span class="small" style="color:var(--ink2);line-height:1.5">«Созвездие» — веб-приложение, а браузер не может читать Apple Health. Поэтому сейчас всё вводится вручную. Автоматические шаги, сон и питание возможны только в нативном iOS-приложении с отдельным разрешением на каждую категорию. Flo не передаёт отмеченные месячные в Apple Health.</span><button class="btn sm ghost" style="align-self:flex-start;color:var(--rose);border-color:#EBC3CD" data-a="h-wipe">Удалить все данные самочувствия с телефона</button></div>`;
+  return html;
+}
+
 /* ================= экран: Лавка ================= */
 function vShop() {
   const p = points(), sr = streak();
@@ -949,16 +1204,21 @@ const sphOpts = sel => SPH.map(s => `<option value="${s.id}" ${s.id === sel ? 's
 function formTask(t, preset) {
   preset = preset || {};
   const isNew = !t; t = t || { id: uid('t'), title: '', project: ui.sub && ui.sub.startsWith('project:') ? ui.sub.split(':')[1] : (preset.sphere ? 'p_me' : 'p_chernika'), sphere: preset.sphere || '', date: today(), minutes: 25, money: false, to: '', goal: preset.goal || '', created: new Date().toISOString() };
+  if (isNew && preset.draft) Object.assign(t, preset.draft);
   if (!t.sphere) { const p = projOf(t.project); t.sphere = p ? p.sphere : 'work'; }
+  const chipMin = [10, 25, 45, 60, 90].indexOf(Number(t.minutes)) >= 0;
   const dsel = !t.date ? 'none' : t.date === today() ? 'today' : t.date === addD(today(), 1) ? 'tom' : 'date';
-  openSheet(`${sheetHead(isNew ? 'Новая задача' : 'Задача')}
+  openSheet(`${sheetHead(isNew ? (preset.draft ? 'Черновик — проверь' : 'Новая задача') : 'Задача')}
   <label class="field"><span>Что сделать</span><input type="text" id="f_title" value="${esc(t.title)}" placeholder="Например: созвон с управляющими"></label>
   <div class="grid2"><label class="field"><span>Проект</span><select id="f_proj">${projOpts(t.project)}</select></label><label class="field"><span>Сфера</span><select id="f_sph">${sphOpts(t.sphere)}</select></label></div>
   <div class="field"><span>Когда</span><div class="chips" id="f_when">${[['today', 'Сегодня'], ['tom', 'Завтра'], ['none', 'Без даты'], ['date', 'Дата']].map(x => `<button class="chip ${dsel === x[0] ? 'on' : ''}" data-a="pick" data-g="f_when" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><input type="date" id="f_date" value="${esc(t.date || today())}" style="display:${dsel === 'date' ? 'block' : 'none'}"></div>
-  <div class="field"><span>Сколько времени</span><div class="chips" id="f_min">${[10, 25, 45, 60, 90].map(m => `<button class="chip ${Number(t.minutes) === m ? 'on' : ''}" data-a="pick" data-g="f_min" data-v="${m}">${m} мин</button>`).join('')}</div></div>
+  <div class="field"><span>Сколько времени</span><div class="chips" id="f_min">${[10, 25, 45, 60, 90].map(m => `<button class="chip ${Number(t.minutes) === m ? 'on' : ''}" data-a="pick" data-g="f_min" data-v="${m}">${m} мин</button>`).join('')}</div><input type="number" inputmode="numeric" id="f_minx" placeholder="или своё: минут" value="${chipMin ? '' : esc(t.minutes || '')}"><span class="tiny mute">Это оценка. Сколько ушло на самом деле — в поле «Факт».</span></div>
+  <div class="field"><span>Статус</span><div class="chips" id="f_st">${STATUSES.map(([k, nm]) => `<button class="chip ${stOf(t) === k ? 'on' : ''}" data-a="pick" data-g="f_st" data-v="${k}">${nm}</button>`).join('')}</div></div>
+  <div class="grid2"><label class="field"><span>Ответственный</span><input type="text" id="f_owner" value="${esc(t.owner || '')}" placeholder="я / Настя…"></label><label class="field"><span>Факт, мин</span><input type="number" inputmode="numeric" id="f_fact" value="${esc(t.factMin || '')}"></label></div>
   <div id="f_astro" class="small" style="color:var(--lav2);background:var(--lavbg);border-radius:12px;padding:10px 12px;line-height:1.45"></div>
   ${S.goals.length ? `<label class="field"><span>Ведёт к мечте (необязательно)</span><select id="f_goal">${goalOpts(t.goal || preset.goal || '')}</select></label>` : ''}
   <label class="row" style="font-size:15px"><input type="checkbox" id="f_money" ${truthy(t.money) ? 'checked' : ''}>Денежная задача ₽ — прямо ведёт к доходу</label>
+  <label class="row" style="font-size:15px"><input type="checkbox" id="f_pin" ${truthy(t.pin) ? 'checked' : ''}>Закрепить наверху (до 3 рабочих)</label>
   <label class="row" style="font-size:15px"><input type="checkbox" id="f_focus" ${truthy(t.focus) ? 'checked' : ''}>Фокус дня</label>
   <label class="field"><span>Обещала кому (необязательно)</span><input type="text" id="f_to" value="${esc(t.to || '')}" placeholder="Наталье, Даше, команде…"></label>
   <button class="btn wide" data-a="save-task" data-v="${t.id}">Сохранить</button>
@@ -980,15 +1240,22 @@ function saveTask(id) {
   t.title = val('f_title'); if (!t.title) { toast('Напиши, что сделать'); return; }
   t.project = val('f_proj'); t.sphere = val('f_sph');
   const w = pickVal('f_when'); t.date = w === 'today' ? today() : w === 'tom' ? addD(today(), 1) : w === 'none' ? '' : val('f_date');
-  t.minutes = Number(pickVal('f_min')) || 25; if ($('#f_goal')) t.goal = val('f_goal'); t.money = $('#f_money').checked; t.focus = $('#f_focus').checked; t.to = val('f_to');
+  t.minutes = Number(val('f_minx')) || Number(pickVal('f_min')) || Number(t.minutes) || 25; t.owner = val('f_owner'); t.factMin = Number(val('f_fact')) || '';
+  const st = pickVal('f_st') || 'next', wasDone = truthy(t.done);
+  if (st === 'done' && !wasDone) { const hg = hungry(); t.done = true; t.doneAt = localNow(); t.xpGot = taskXp(t) * (t.sphere === hg ? 2 : 1); }
+  if (st !== 'done' && wasDone) { t.done = false; t.doneAt = ''; t.xpGot = 0; }
+  t.status = st;
+  const wantPin = $('#f_pin').checked;
+  if (wantPin && !truthy(t.pin) && S.tasks.filter(x => x.id !== t.id && isWork(x) && !truthy(x.done) && pinned(x)).length >= 3) { toast('Уже закреплено 3 задачи — сначала открепи одну'); t.pin = false; } else t.pin = wantPin;
+  if ($('#f_goal')) t.goal = val('f_goal'); t.money = $('#f_money').checked; t.focus = $('#f_focus').checked; t.to = val('f_to');
   if (t.focus) S.tasks.filter(x => x.id !== t.id && truthy(x.focus) && x.date === t.date).forEach(x => put('tasks', Object.assign({}, x, { focus: false })));
   put('tasks', t); closeSheet(); toast('Сохранено');
 }
 function toggleTask(id) {
   const t = Object.assign({}, S.tasks.find(x => x.id === id)); if (!t.id) return;
-  if (truthy(t.done)) { t.done = false; t.doneAt = ''; t.xpGot = 0; put('tasks', t); render(); return; }
+  if (truthy(t.done)) { t.done = false; t.doneAt = ''; t.xpGot = 0; if (t.status === 'done') t.status = 'next'; put('tasks', t); render(); return; }
   const hg = hungry(), xp = taskXp(t) * (t.sphere === hg ? 2 : 1);
-  t.done = true; t.doneAt = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19); t.xpGot = xp;
+  t.done = true; t.doneAt = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19); t.xpGot = xp; if (t.status) t.status = 'done';
   put('tasks', t); haptic(); toast('+' + xp + ' ✦' + (t.sphere === hg ? ' · голодная сфера ×2' : '')); render();
 }
 function localNow() { return new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19); }
@@ -1037,16 +1304,21 @@ function formTeam(x, preset) {
   <div class="grid2"><label class="field"><span>Проект</span><select id="m_proj">${projOpts(x.project)}</select></label><label class="field"><span>Срок</span><input type="date" id="m_due" value="${esc(x.due)}"></label></div>
   <button class="btn wide" data-a="save-team" data-v="${x.id}">Сохранить</button>${isNew ? '' : `<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-team" data-v="${x.id}">Удалить</button>`}`, () => { window._editTeam = x; });
 }
-function formMoney(m, forceNew) {
-  const isNew = !m || forceNew; m = m || { id: uid('m'), kind: 'in', amount: '', project: 'p_chernika', date: today(), note: '' };
-  openSheet(`${sheetHead(isNew ? 'Деньги' : 'Операция')}
-  <div class="chips" id="g_kind"><button class="chip ${m.kind === 'in' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="in">Доход</button><button class="chip ${m.kind === 'out' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="out">Расход</button><button class="chip ${m.kind === 'save' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="save">Отложила</button><button class="chip ${m.kind === 'take' ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="take">Взяла из отложенного</button></div>
-  <label class="field"><span>Сумма, ₽</span><input type="number" inputmode="numeric" id="g_amt" value="${esc(m.amount)}"></label>
-  <div class="grid2"><label class="field"><span>Проект</span><select id="g_proj">${projOpts(m.project)}</select></label><label class="field"><span>Дата</span><input type="date" id="g_date" value="${esc(m.date)}"></label></div>
-  ${S.goals.length ? `<label class="field"><span>На мечту (для «Отложила» — необязательно)</span><select id="g_goal">${goalOpts(m.goal || '')}</select></label>` : ''}
-  <label class="field"><span>Заметка</span><input type="text" id="g_note" value="${esc(m.note)}" placeholder="Зарплата, процент от прироста, оплата сайта…"></label>
-  <button class="btn wide jade" data-a="save-money" data-v="${m.id}">Сохранить</button>${isNew ? '' : `<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-money" data-v="${m.id}">Удалить</button>`}`, () => { window._editMoney = m; if (isNew) setTimeout(() => $('#g_amt').focus(), 50); });
+function formMoney(m, forceNew, draft) {
+  const isNew = !m || forceNew; m = m || { id: uid('m'), kind: 'in', amount: '', currency: S.settings.cur_default || 'RUB', category: '', project: 'p_chernika', date: today(), note: '' };
+  if (isNew && !m.currency && m.currency !== '') m.currency = S.settings.cur_default || 'RUB';
+  const K = [['in', 'Доход'], ['out', 'Расход'], ['transfer', 'Перевод между своими'], ['save', 'Отложила'], ['take', 'Взяла из отложенного']];
+  openSheet(`${sheetHead(draft ? 'Черновик — проверь' : isNew ? 'Деньги' : 'Операция')}
+  ${draft ? `<span class="small" style="color:var(--ink2)">Я разобрала: «${esc(draft)}». Поправь, если что-то не так, и сохрани.</span>` : ''}
+  <div class="chips" id="g_kind">${K.map(([k, nm]) => `<button class="chip ${m.kind === k ? 'on' : ''}" data-a="pick" data-g="g_kind" data-v="${k}">${nm}</button>`).join('')}</div>
+  <div class="grid2"><label class="field"><span>Сумма</span><input type="number" inputmode="decimal" id="g_amt" value="${esc(m.amount)}"></label><div class="field"><span>Валюта</span><div class="chips" id="g_cur">${['RUB', 'VND', 'USD'].map(c => `<button class="chip ${m.currency === c ? 'on' : ''}" data-a="pick" data-g="g_cur" data-v="${c}">${CUR[c]}</button>`).join('')}${!m.currency ? '<span class="tiny" style="color:var(--rose)">валюта не указана</span>' : ''}</div></div></div>
+  <div class="grid2"><label class="field"><span>Категория</span><select id="g_cat"><option value="">—</option>${CATS.map(c => `<option ${m.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label><label class="field"><span>Дата</span><input type="date" id="g_date" value="${esc(m.date)}"></label></div>
+  <label class="field"><span>Проект или личное</span><select id="g_proj"><option value="" ${!m.project ? 'selected' : ''}>Личное</option>${S.projects.filter(p => p.id !== 'p_me').map(p => `<option value="${p.id}" ${p.id === m.project ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+  ${S.goals.length ? `<label class="field"><span>Привязать к мечте (только явно)</span><select id="g_goal">${goalOpts(m.goal || '')}</select></label>` : ''}
+  <label class="field"><span>Заметка</span><input type="text" id="g_note" value="${esc(m.note)}" placeholder="Такси, аудит, зарплата…"></label>
+  <button class="btn wide jade" data-a="save-money" data-v="${m.id}">Сохранить</button>${isNew ? '' : `<button class="btn ghost wide" style="color:var(--rose);border-color:#EBC3CD" data-a="del-money" data-v="${m.id}">Удалить</button>`}`, () => { window._editMoney = m; if (isNew && !draft) setTimeout(() => $('#g_amt').focus(), 50); });
 }
+
 function formCheckin() {
   const t = today(), c = S.checkins.find(x => x.date === t) || { id: 'ci_' + t, date: t, energy: 6, mood: 6, sleep: 6, social: 5, note: '' };
   const r = (k, n) => `<label class="field"><span>${n} · <b id="v_${k}">${c[k]}</b>/10</span><input type="range" min="0" max="10" id="r_${k}" value="${c[k]}" oninput="document.getElementById('v_${k}').textContent=this.value"></label>`;
@@ -1088,7 +1360,7 @@ function formWheel() {
 function formLetter() { openSheet(`${sheetHead('Письмо себе через 90 дней')}<span class="small mute">Какой ты хочешь быть через 3 месяца? Что изменится в доходе, теле, отношениях? Письмо откроется ровно через 90 дней.</span><textarea id="l_text" style="min-height:200px"></textarea><button class="btn wide" data-a="save-letter">Запечатать письмо</button>`); }
 function formProject(id) {
   const p = projOf(id);
-  openSheet(`${sheetHead('Проект')}<label class="field"><span>Название</span><input type="text" id="j_name" value="${esc(p.name)}"></label><label class="field"><span>Коротко</span><input type="text" id="j_about" value="${esc(p.about || '')}"></label><label class="field"><span>Цель проекта</span><input type="text" id="j_goal" value="${esc(p.goal || '')}" placeholder="3 тестовых периода до марта"></label><label class="field"><span>Главная сфера</span><select id="j_sph">${sphOpts(p.sphere)}</select></label><label class="row"><input type="checkbox" id="j_act" ${truthy(p.active) || p.active === undefined ? 'checked' : ''}>Активный</label><button class="btn wide" data-a="save-project" data-v="${p.id}">Сохранить</button>`);
+  openSheet(`${sheetHead('Проект')}<label class="field"><span>Название</span><input type="text" id="j_name" value="${esc(p.name)}"></label><label class="field"><span>Коротко</span><input type="text" id="j_about" value="${esc(p.about || '')}"></label><div class="field"><span>Тип</span><div class="chips" id="j_kind"><button class="chip ${projKind(p) === 'work' ? 'on' : ''}" data-a="pick" data-g="j_kind" data-v="work">Работа</button><button class="chip ${projKind(p) === 'personal' ? 'on' : ''}" data-a="pick" data-g="j_kind" data-v="personal">Личное</button></div></div><label class="field"><span>Фокус на неделю</span><input type="text" id="j_wf" value="${esc(p.weekFocus || '')}" placeholder="Главное на эту неделю"></label><label class="field"><span>Цель проекта</span><input type="text" id="j_goal" value="${esc(p.goal || '')}" placeholder="3 тестовых периода до марта"></label><label class="field"><span>Главная сфера</span><select id="j_sph">${sphOpts(p.sphere)}</select></label><label class="row"><input type="checkbox" id="j_act" ${truthy(p.active) || p.active === undefined ? 'checked' : ''}>Активный</label><button class="btn wide" data-a="save-project" data-v="${p.id}">Сохранить</button>`);
 }
 function formReward(id) {
   const r = S.rewards.find(x => x.id === id);
@@ -1116,7 +1388,7 @@ document.addEventListener('click', e => {
       if (v === 'team') formTeam();
       if (v === 'money') formMoney();
       if (v === 'fear') formFear();
-      if (v === 'goal') formGoal();
+      if (v === 'goal') formGoal(null, ui.gview === 'goals' ? 'goal' : 'dream');
       if (['thought', 'win', 'person', 'project', 'reward'].indexOf(v) >= 0) formSimple(v);
       break;
     }
@@ -1149,7 +1421,7 @@ document.addEventListener('click', e => {
     case 'save-team': { const x = Object.assign({}, window._editTeam); x.person = val('m_person'); x.title = val('m_title'); if (!x.title) { toast('Напиши поручение'); break; } x.project = val('m_proj'); x.due = val('m_due'); put('team', x); closeSheet(); toast('Сохранено'); break; }
     case 'del-team': if (confirm('Удалить поручение?')) { del('team', v); closeSheet(); } break;
     case 'delegate': formTeam({ id: uid('tm'), person: '', title: v, project: 'p_chernika', due: addD(t, 7), status: 'open', created: t }); break;
-    case 'save-money': { const m = Object.assign({}, window._editMoney); m.kind = pickVal('g_kind') || 'in'; m.amount = Number(val('g_amt')) || 0; if (!m.amount) { toast('Введи сумму'); break; } m.project = val('g_proj'); m.date = val('g_date') || t; m.note = val('g_note'); if ($('#g_goal')) m.goal = val('g_goal'); put('money', m); closeSheet(); toast(m.kind === 'save' ? 'Отложено · +15 ✦' : 'Сохранено'); break; }
+    case 'save-money': { const m = Object.assign({}, window._editMoney); m.kind = pickVal('g_kind') || 'in'; m.amount = Number(val('g_amt')) || 0; if (!m.amount) { toast('Введи сумму'); break; } m.project = val('g_proj'); m.date = val('g_date') || t; m.note = val('g_note'); m.category = val('g_cat'); const gc = pickVal('g_cur'); if (gc) m.currency = gc; if ($('#g_goal')) m.goal = val('g_goal'); put('money', m); closeSheet(); toast(m.kind === 'save' ? 'Отложено · +15 ✦' : 'Сохранено'); break; }
     case 'edit-money': formMoney(S.money.find(m => m.id === v)); break;
     case 'del-money': if (confirm('Удалить операцию?')) { del('money', v); closeSheet(); } break;
     case 'checkin': formCheckin(); break;
@@ -1164,11 +1436,29 @@ document.addEventListener('click', e => {
     case 'block': put('blocks', { id: uid('b'), date: t, tag: v }); toast('Замечено: ' + v); render(); break;
     case 'block-new': { const s = prompt('Что тормозит?'); if (s && s.trim()) { put('blocks', { id: uid('b'), date: t, tag: s.trim() }); render(); } break; }
     case 'save-simple': saveSimple(v); break;
-    case 'goals': go(ui.tab, 'goals'); break;
-    case 'new-save': formMoney({ id: uid('m'), kind: 'save', amount: '', project: '', date: t, note: '' }, true); break;
+    case 'goals': go('goals'); break;
+    case 'new-save': formMoney({ id: uid('m'), kind: 'save', amount: '', currency: ui.mcur || 'RUB', project: '', date: t, note: '' }, true); break;
     case 'amonth': ui.amonth = Number(v); render(); break;
+    case 'mcur': ui.mcur = v; render(); break;
+    case 'mmonth': ui.mmonth = v; render(); break;
+    case 'gview': ui.gview = v; go('goals'); break;
+    case 'st-next': { const x = S.tasks.find(y => y.id === v); if (!x) break; const order = ['next', 'doing', 'wait', 'done']; setStatus(v, order[(order.indexOf(stOf(x)) + 1) % 4]); break; }
+    case 'quick-parse': { const q = val('q_text'); if (!q) { toast('Напиши задачу'); break; } const o = parseQuick(q); if (ui.sub && ui.sub.startsWith('project:') && !/#|проект/i.test(q)) o.project = ui.sub.split(':')[1]; const p = projOf(o.project); formTask(null, { draft: { title: o.title, project: o.project, sphere: p ? p.sphere : 'work', date: o.date, minutes: o.minutes || 25, factMin: o.factMin || '', owner: o.owner, status: o.done ? 'done' : 'next' } }); break; }
+    case 'money-parse': { const q = val('mq_text'); if (!q) { toast('Напиши операцию'); break; } const o = parseMoney(q); formMoney(Object.assign({ id: uid('m'), goal: '' }, o, { note: q.length > 60 ? q.slice(0, 60) + '…' : q }), true, q); break; }
+    case 'new-goal-kind': formGoal(null, v); break;
+    case 'dream-to-goal': { const dg = S.goals.find(g => g.id === v); formGoal(null, 'goal', { parent: v, title: dg ? dg.title : '', sphere: dg ? dg.sphere : 'growth', target: dg ? dg.target : '' }); break; }
+    case 'save-review': { SPH; activeGoals().forEach(g => { const st2 = pickVal('rv_' + g.id), nt2 = val('rvn_' + g.id); if (!st2 && !nt2) return; const id = 'rv_' + v + '_' + g.id; put('reviews', { id, month: v, goal: g.id, state: st2, note: nt2, date: t }); }); toast('Обзор сохранён · +20 ✦'); render(); break; }
+    case 'h-period': case 'h-period-date': { const h = H(), d = a === 'h-period' ? v : val('h_pdate'); if (!d) break; if (!h.periods.some(p => p.start === d)) h.periods.push({ start: d, len: 5 }); saveH(h); toast('Отмечено ' + dShort(d)); render(); break; }
+    case 'h-period-del': { const h = H(); h.periods = h.periods.filter(p => p.start !== v); saveH(h); render(); break; }
+    case 'h-sym': el.classList.toggle('on'); break;
+    case 'h-day-save': { const h = H(), d0 = h.days[t] || {}; d0.energy = Number(pickVal('h_en')) || d0.energy || ''; d0.mood = pickVal('h_mood') || d0.mood || ''; d0.symptoms = [...document.querySelectorAll('[data-a="h-sym"].on')].map(b => b.dataset.v); d0.sleep = val('h_sleep'); h.days[t] = d0; saveH(h); toast('Сохранено на телефоне'); render(); break; }
+    case 'h-workout': { const h = H(); h.workouts.push({ id: uid('w'), date: val('h_wdate') || t, type: pickVal('h_wt') || 'Другое', min: Number(val('h_wmin')) || 0, src: 'вручную', at: localNow() }); saveH(h); toast('Тренировка записана'); render(); break; }
+    case 'h-w-del': { const h = H(); h.workouts = h.workouts.filter(w => w.id !== v); saveH(h); render(); break; }
+    case 'h-food': { const h = H(), f = { kcal: val('h_kcal'), p: val('h_p'), f: val('h_f'), c: val('h_c') }; if (f.kcal || f.p || f.f || f.c) h.food[t] = f; else delete h.food[t]; saveH(h); toast('Сохранено'); render(); break; }
+    case 'h-export': { const blob = new Blob([JSON.stringify(H(), null, 1)], { type: 'application/json' }), u = URL.createObjectURL(blob), aa = document.createElement('a'); aa.href = u; aa.download = 'sozvezdie-samochuvstvie-' + t + '.json'; document.body.appendChild(aa); aa.click(); aa.remove(); toast('Копия скачана'); break; }
+    case 'h-wipe': if (confirm('Удалить с телефона все записи самочувствия: цикл, симптомы, тренировки, питание? Это нельзя отменить.')) { localStorage.removeItem(HKEY); toast('Удалено'); render(); } break;
     case 'edit-goal': formGoal(S.goals.find(g => g.id === v)); break;
-    case 'save-goal': { const g = Object.assign({}, window._editGoal), old = steps(g); g.title = val('o_title'); if (!g.title) { toast('Напиши мечту'); break; } g.kind = pickVal('o_kind') || 'dream'; g.why = $('#o_why').value.trim(); g.sphere = val('o_sph'); g.horizon = val('o_hor'); g.target = Number(val('o_tgt')) || ''; g.steps = JSON.stringify($('#o_steps').value.split('\n').map(x => x.trim()).filter(Boolean).map(x => old.find(o => o.t === x) || { t: x })); put('goals', g); closeSheet(); toast('Сохранено ✦'); break; }
+    case 'save-goal': { const g = Object.assign({}, window._editGoal), old = steps(g); g.title = val('o_title'); if (!g.title) { toast('Напиши мечту'); break; } g.kind = pickVal('o_kind') || 'dream'; g.why = $('#o_why').value.trim(); g.sphere = val('o_sph'); g.horizon = val('o_hor'); g.hz = pickVal('o_hz'); if (g.hz && !g.horizon) g.horizon = addD(today(), 365 * Number(g.hz[0])); if ($('#o_par')) g.parent = val('o_par'); g.target = Number(val('o_tgt')) || ''; g.steps = JSON.stringify($('#o_steps').value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [tt, dd] = x.split('|').map(y => y.trim()); const m2 = (dd || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); const o = Object.assign({}, old.find(o2 => o2.t === tt) || { t: tt }); if (m2) o.d = m2[3] + '-' + pad(m2[2]) + '-' + pad(m2[1]); else delete o.d; return o; })); put('goals', g); closeSheet(); toast('Сохранено ✦'); break; }
     case 'del-goal': if (confirm('Удалить эту мечту?')) { del('goals', v); closeSheet(); } break;
     case 'goal-step': { const [id, i] = v.split('|'), g = Object.assign({}, S.goals.find(x => x.id === id)), st = steps(g), s = st[Number(i)]; s.done = !s.done; s.at = s.done ? t : ''; g.steps = JSON.stringify(st); put('goals', g); if (s.done) { haptic(); toast('+40 ✦ · ты ближе к мечте'); } render(); break; }
     case 'goal-task': { const [id, i] = v.split('|'), g = S.goals.find(x => x.id === id), st = steps(g); formTask(null, { sphere: g.sphere, goal: g.id }); $('#f_title').value = st[Number(i)].t; break; }
@@ -1179,7 +1469,7 @@ document.addEventListener('click', e => {
     case 'letter': formLetter(); break;
     case 'save-letter': { const s = $('#l_text').value.trim(); if (!s) break; setSetting('letter', s); setSetting('letter_date', addD(t, 90)); saveCache(); closeSheet(); toast('Письмо откроется через 90 дней'); break; }
     case 'edit-project': formProject(v); break;
-    case 'save-project': { const p = Object.assign({}, projOf(v)); p.name = val('j_name') || p.name; p.about = val('j_about'); p.goal = val('j_goal'); p.sphere = val('j_sph'); p.active = $('#j_act').checked; put('projects', p); closeSheet(); break; }
+    case 'save-project': { const p = Object.assign({}, projOf(v)); p.name = val('j_name') || p.name; p.about = val('j_about'); p.goal = val('j_goal'); p.sphere = val('j_sph'); p.active = $('#j_act').checked; p.kind = pickVal('j_kind') || projKind(p); p.weekFocus = val('j_wf'); put('projects', p); closeSheet(); break; }
     case 'redeem': { const r = S.rewards.find(x => x.id === v); if (!r || points().bal < r.cost) break; if (!confirm('Потратить ✦ ' + r.cost + ' на «' + r.title + '»?')) break; put('redeems', { id: uid('rd'), date: t, reward: r.id, title: r.title, cost: Number(r.cost) }); toast(r.shield ? 'Щит готов защитить серию' : 'Наслаждайся! Ты это заработала'); render(); break; }
     case 'edit-reward': formReward(v); break;
     case 'save-reward': { const r = Object.assign({}, S.rewards.find(x => x.id === v)); r.title = val('w_t') || r.title; r.cost = Number(val('w_c')) || r.cost; if ($('#w_b')) r.big = $('#w_b').checked; put('rewards', r); closeSheet(); break; }
@@ -1190,7 +1480,10 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('change', e => {
-  const el = e.target; if (el.dataset.a !== 'cp-check') return;
+  const el = e.target;
+  if (el.id === 'h_import' && el.files && el.files[0]) { const fr = new FileReader(); fr.onload = () => { try { const j = JSON.parse(fr.result); if (!j || typeof j !== 'object' || !('periods' in j || 'days' in j)) throw 0; const h = H(); ['periods', 'workouts'].forEach(k => { (j[k] || []).forEach(x => { if (!h[k].some(y => (y.id && y.id === x.id) || (y.start && y.start === x.start))) h[k].push(x); }); }); Object.assign(h.days, j.days || {}); Object.assign(h.food, j.food || {}); saveH(h); toast('Копия загружена'); render(); } catch (x) { toast('Это не файл копии самочувствия'); } }; fr.readAsText(el.files[0]); return; }
+  if (el.dataset.a === 'h-cfg') { const h = H(); h.cfg[el.dataset.v] = el.checked; saveH(h); render(); return; }
+  if (el.dataset.a !== 'cp-check') return;
   const [cid, d, i] = el.dataset.v.split('|'), { cp, r } = cpRec(cid + '|' + d);
   let ch = []; try { ch = JSON.parse(r.checks || '[]'); } catch (x) {}
   ch[Number(i)] = el.checked; r.checks = JSON.stringify(ch);

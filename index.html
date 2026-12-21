@@ -738,6 +738,15 @@ function vMoney() {
   const t = today(), d = parseD(t), mt = moneyTop(), sel = mt.sel, mk = mt.mk;
   let html = head('Деньги', { sub: 'по валютам раздельно' });
   html += mt.h;
+  if (sel === 'ALL') {
+    const projs = S.projects.slice().sort((a, b) => (a.order || 99) - (b.order || 99));
+    const rows = []; projs.concat([{ id: '', name: 'Личное / без проекта', color: '#999' }]).forEach(p => { ['RUB', 'VND', 'USD', ''].forEach(c => { const v = S.money.filter(m => m.kind === 'in' && (m.project || '') === p.id && (m.date || '').slice(0, 7) === mk && curOf(m) === c).reduce((s2, m) => s2 + (Number(m.amount) || 0), 0); if (v) rows.push([p, c, v]); }); });
+    html += `<div class="card" style="gap:8px"><span class="b">Доход по проектам · все валюты</span>${rows.length ? rows.map(([p, c, v]) => `<div class="row sb small"><span class="row" style="gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:${p.color};display:inline-block"></i>${esc(p.name)}</span><span class="b">${money(v)} ${c ? CUR[c] : '?'}</span></div>`).join('') : '<span class="small mute">Доходов в этом месяце нет.</span>'}</div>`;
+    const last = S.money.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 10);
+    if (last.length) html += `<div class="card" style="gap:6px"><span class="b">Последние операции</span>${last.map(m => `<button class="row sb small" data-a="edit-money" data-v="${m.id}" style="background:none;border:none;padding:4px 0;text-align:left;gap:10px"><span style="flex:1;min-width:0">${dShort(m.date)} · ${esc(projOf(m.project) ? projOf(m.project).name : 'Личное')}${m.note ? ' · ' + esc(m.note) : ''}</span><span class="b" style="flex:none;color:${m.kind === 'in' ? 'var(--jade2)' : m.kind === 'out' ? 'var(--rose)' : 'var(--ink2)'}">${m.kind === 'in' ? '+' : m.kind === 'out' ? '−' : ''}${money(m.amount)} ${curOf(m) ? CUR[curOf(m)] : '?'}</span></button>`).join('')}</div>`;
+    html += `<span class="tiny mute" style="text-align:center">Подробности по одной валюте — «Отложено», цена часа, категории — во вкладках ₽, ₫, $.</span>`;
+    return html;
+  }
   // отложено (по выбранной валюте)
   const svb = (sel === 'RUB' ? Number(S.settings.savings) || 0 : 0) + S.money.filter(m => curOf(m) === sel).reduce((s2, m) => s2 + (m.kind === 'save' ? 1 : m.kind === 'take' ? -1 : 0) * (Number(m.amount) || 0), 0);
   const sgl = sel === 'RUB' ? Number(S.settings.savings_goal) || 0 : 0;
@@ -1202,13 +1211,18 @@ function curMonth(mk, cur) {
   return { inc: sum('in'), out: sum('out'), save: sum('save') - sum('take'), tr: sum('transfer'), cats, n: L.length };
 }
 function moneyTop() {
-  const t = today(), mk = ui.mmonth || t.slice(0, 7), curs = ['RUB', 'VND', 'USD'].concat(S.money.some(m => !curOf(m)) ? [''] : []);
-  const sel = ui.mcur != null && curs.indexOf(ui.mcur) >= 0 ? ui.mcur : (S.money.some(m => !curOf(m)) && !S.money.some(m => curOf(m)) ? '' : 'RUB');
+  const t = today(), mk = ui.mmonth || t.slice(0, 7), curs = ['ALL', 'RUB', 'VND', 'USD'].concat(S.money.some(m => !curOf(m)) ? [''] : []);
+  const sel = ui.mcur != null && curs.indexOf(ui.mcur) >= 0 ? ui.mcur : 'ALL';
   const d = parseD(mk + '-01'), prevMk = ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)).slice(0, 7), nextMk = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 1)).slice(0, 7);
   const r = curMonth(mk, sel), bal = r.inc - r.out;
   let h = `<div class="card" style="gap:8px;padding:12px 14px"><div class="row" style="gap:8px"><input type="text" id="mq_text" placeholder="Потратила 150 тысяч донгов на такси" style="flex:1" enterkeyhint="done"><button class="btn sm jade" data-a="money-parse" style="height:44px">Разобрать</button></div><span class="tiny mute">Напиши или надиктуй — сначала покажу черновик, ты поправишь и сохранишь.</span></div>`;
-  h += `<div class="row sb"><div class="seg">${curs.map(c => `<button class="${c === sel ? 'on' : ''}" data-a="mcur" data-v="${c}">${c ? CUR[c] + ' ' + c : '? без валюты'}</button>`).join('')}</div></div>`;
+  h += `<div class="row sb"><div class="seg">${curs.map(c => `<button class="${c === sel ? 'on' : ''}" data-a="mcur" data-v="${c}">${c === 'ALL' ? 'Все' : c ? CUR[c] : '? без валюты'}</button>`).join('')}</div></div>`;
   h += `<div class="row sb"><button class="link" data-a="mmonth" data-v="${prevMk}">← ${MN[Number(prevMk.slice(5)) - 1]}</button><span class="b">${MN[d.getMonth()]} ${d.getFullYear()}</span>${nextMk <= t.slice(0, 7) ? `<button class="link" data-a="mmonth" data-v="${nextMk}">${MN[Number(nextMk.slice(5)) - 1]} →</button>` : '<span></span>'}</div>`;
+  if (sel === 'ALL') {
+    const used = ['RUB', 'VND', 'USD', ''].filter(c => S.money.some(m => (m.date || '').slice(0, 7) === mk && curOf(m) === c));
+    h += `<div class="card" style="gap:10px;background:linear-gradient(160deg,var(--jadebg),#fff);border-color:var(--jadebg)"><span class="tiny b" style="color:var(--jade2)">ИТОГ МЕСЯЦА · КАЖДАЯ ВАЛЮТА ОТДЕЛЬНО</span>${used.length ? used.map(c => { const r2 = curMonth(mk, c), b2 = r2.inc - r2.out, sg = c ? CUR[c] : '?'; return `<div class="col" style="gap:3px;padding-top:6px;border-top:1px solid var(--line)"><div class="row sb"><span class="b">${c === 'RUB' ? 'Рубли' : c === 'VND' ? 'Донги' : c === 'USD' ? 'Доллары' : 'Без валюты'}</span><span class="b" style="font-size:17px">${b2 < 0 ? '−' : ''}${money(Math.abs(b2))} ${sg}</span></div><div class="row sb small"><span style="color:var(--jade2)">доход +${money(r2.inc)} ${sg}</span><span style="color:var(--rose)">расход −${money(r2.out)} ${sg}</span></div></div>`; }).join('') : '<span class="small mute">В этом месяце операций нет.</span>'}<span class="tiny mute">Рубли и донги не складываются между собой — у каждой валюты свой итог.</span></div>`;
+    return { h, sel, mk };
+  }
   h += `<div class="card" style="background:linear-gradient(160deg,#E2F0EC,#F7FBFA);border-color:var(--jadebg)">${sel === '' ? '<span class="tiny" style="color:var(--rose)">Старые записи без указанной валюты — открой запись и выбери валюту, если помнишь.</span>' : ''}<div class="grid2" style="gap:6px 12px"><div class="col" style="gap:2px"><span class="tiny mute">Доходы</span><span class="b" style="font-size:20px;color:var(--jade2)">+${money(r.inc)} ${curSign(sel)}</span></div><div class="col" style="gap:2px"><span class="tiny mute">Расходы</span><span class="b" style="font-size:20px;color:var(--rose)">−${money(r.out)} ${curSign(sel)}</span></div></div><div class="row sb" style="padding-top:6px;border-top:1px solid #CFE3DD"><span class="small">Остаток месяца</span><span class="b" style="font-size:18px">${bal >= 0 ? '' : '−'}${money(Math.abs(bal))} ${curSign(sel)}</span></div>${r.save ? `<span class="tiny mute">Отложено за месяц: ${money(r.save)} ${curSign(sel)}</span>` : ''}${r.tr ? `<span class="tiny mute">Переводы между своими счетами (не доход и не расход): ${money(r.tr)} ${curSign(sel)}</span>` : ''}</div>`;
   const ce = Object.entries(r.cats).sort((a, b) => b[1] - a[1]), cm = Math.max(1, ...ce.map(x => x[1]));
   if (ce.length) h += `<div class="card"><span class="b">Расходы по категориям</span>${ce.map(([c, v]) => `<div class="row small"><span style="width:118px">${esc(c)}</span><div class="bar" style="flex:1;height:8px"><i style="width:${v / cm * 100}%;background:var(--rose)"></i></div><span style="width:84px;text-align:right">${money(v)}</span></div>`).join('')}</div>`;
@@ -1570,7 +1584,7 @@ document.addEventListener('click', e => {
     case 'block-new': { const s = prompt('Что тормозит?'); if (s && s.trim()) { put('blocks', { id: uid('b'), date: t, tag: s.trim() }); render(); } break; }
     case 'save-simple': saveSimple(v); break;
     case 'goals': go('goals'); break;
-    case 'new-save': formMoney({ id: uid('m'), kind: 'save', amount: '', currency: ui.mcur || 'RUB', project: '', date: t, note: '' }, true); break;
+    case 'new-save': formMoney({ id: uid('m'), kind: 'save', amount: '', currency: ui.mcur && ui.mcur !== 'ALL' ? ui.mcur : 'RUB', project: '', date: t, note: '' }, true); break;
     case 'amonth': ui.amonth = Number(v); render(); break;
     case 'mcur': ui.mcur = v; render(); break;
     case 'mmonth': ui.mmonth = v; render(); break;
